@@ -6,6 +6,10 @@
   "scripts": {
     "prepare": "husky",
     "dev": "pnpm --filter @learnstack/api start:dev",
+    "db:up": "pnpm --filter @learnstack/infra run up",
+    "db:down": "pnpm --filter @learnstack/infra run down",
+    "db:logs": "pnpm --filter @learnstack/infra run logs",
+    "db:reset": "pnpm --filter @learnstack/infra run reset",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",

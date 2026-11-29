@@ -1,0 +1,12 @@
+{
+  "name": "@learnstack/infra",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "up": "docker compose up -d --wait",
+    "down": "docker compose down",
+    "logs": "docker compose logs -f mongo",
+    "reset": "docker compose down -v"
+  }
+}
