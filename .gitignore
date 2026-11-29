@@ -1,0 +1,19 @@
+node_modules
+.cache
+.eslintcache
+.npm
+dist
+.env
+.env.*
+!.env.example
+coverage/
+
+*.log
+npm-debug.log*
+*.tsbuildinfo
+
+# OS
+.DS_Store
+*.db
+
+learnstack-api.code-workspace
