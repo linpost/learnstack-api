@@ -2,6 +2,9 @@ packages:
   - './apps/*'
   - './packages/*'
 
+ignoredBuiltDependencies:
+  - '@nestjs/core'
+
 catalog:
   'typescript': 6.0.2
   '@types/node': ^22
