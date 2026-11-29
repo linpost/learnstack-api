@@ -5,5 +5,6 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    env: { LOG_LEVEL: 'silent' },
   },
 });
