@@ -4,6 +4,7 @@ packages:
 
 ignoredBuiltDependencies:
   - '@nestjs/core'
+  - mongodb-memory-server
 
 catalog:
   'typescript': 6.0.2

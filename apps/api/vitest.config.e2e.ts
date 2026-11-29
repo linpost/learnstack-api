@@ -6,5 +6,7 @@ export default defineConfig({
     root: './',
     include: ['**/*.e2e-spec.ts'],
     env: { LOG_LEVEL: 'silent' },
+    globalSetup: ['./test/support/mongo.global-setup.ts'],
+    setupFiles: ['./test/support/mongo.env-setup.ts'],
   },
 });

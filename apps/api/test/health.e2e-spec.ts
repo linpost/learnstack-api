@@ -18,4 +18,19 @@ describe('health', () => {
     const res = await request(app.getHttpServer()).get(path).expect(200);
     expect(res.body).toMatchObject({ status: 'ok' });
   });
+
+  it('ready reports MongoDB as up', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/health/ready')
+      .expect(200);
+    expect(res.body).toMatchObject({ info: { mongodb: { status: 'up' } } });
+  });
+
+  it('live does not depend on MongoDB', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/health/live')
+      .expect(200);
+    expect(res.body).toMatchObject({ info: {} });
+    expect(res.body).not.toHaveProperty('info.mongodb');
+  });
 });
