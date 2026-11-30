@@ -32,13 +32,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
-      - run: pnpm test
 
       - uses: actions/cache@v4
         with:
           path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('apps/api/test/support/mongo.global-setup.ts') }}
 
+      - run: pnpm test
       - run: pnpm test:e2e
 
       - name: schema.graphql is committed and up to date

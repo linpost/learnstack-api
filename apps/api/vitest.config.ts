@@ -5,5 +5,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    globalSetup: ['./test/support/mongo.global-setup.ts'],
+    setupFiles: ['./test/support/mongo.env-setup.ts'],
   },
 });
