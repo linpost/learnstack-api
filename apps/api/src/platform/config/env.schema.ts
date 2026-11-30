@@ -12,6 +12,8 @@ export const envSchema = z.object({
     .string()
     .regex(/^mongodb(\+srv)?:\/\//)
     .default('mongodb://localhost:27017/learnstack?directConnection=true'),
+  JWT_SECRET: z.string().min(32),
+  JWT_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
 });
 
 export type Env = z.infer<typeof envSchema>;

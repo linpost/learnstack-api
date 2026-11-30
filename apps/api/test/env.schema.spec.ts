@@ -1,17 +1,37 @@
 import { envSchema } from '~/platform/config/env.schema.js';
 
+const SECRET = 'x'.repeat(32);
+function withSecret(raw: Record<string, unknown>): Record<string, unknown> {
+  return { JWT_SECRET: SECRET, ...raw };
+}
+
 describe('envSchema', () => {
   it('applies defaults when variables are missing', () => {
-    expect(envSchema.parse({})).toEqual({
+    expect(envSchema.parse(withSecret({}))).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
       LOG_LEVEL: 'info',
       MONGODB_URI: 'mongodb://localhost:27017/learnstack?directConnection=true',
+      JWT_SECRET: SECRET,
+      JWT_TTL_SECONDS: 3600,
     });
   });
 
+  it.each([{}, { JWT_SECRET: 'too-short' }])(
+    'rejects a missing or short JWT_SECRET: %o',
+    raw => {
+      expect(envSchema.safeParse(raw).success).toBe(false);
+    },
+  );
+
   it('coerces PORT from a string', () => {
-    expect(envSchema.parse({ PORT: '8080' }).PORT).toBe(8080);
+    expect(
+      envSchema.parse(
+        withSecret({
+          PORT: '8080',
+        }),
+      ).PORT,
+    ).toBe(8080);
   });
 
   it.each([
@@ -20,12 +40,14 @@ describe('envSchema', () => {
     { LOG_LEVEL: 'loud' },
     { MONGODB_URI: 'postgres://localhost/db' },
   ])('rejects %o', raw => {
-    expect(envSchema.safeParse(raw).success).toBe(false);
+    expect(envSchema.safeParse(withSecret(raw)).success).toBe(false);
   });
 
   it('accepts an Atlas SRV connection string', () => {
     const uri =
       'mongodb+srv://user:pass@cluster0.example.mongodb.net/learnstack';
-    expect(envSchema.parse({ MONGODB_URI: uri }).MONGODB_URI).toBe(uri);
+    expect(envSchema.parse(withSecret({ MONGODB_URI: uri })).MONGODB_URI).toBe(
+      uri,
+    );
   });
 });

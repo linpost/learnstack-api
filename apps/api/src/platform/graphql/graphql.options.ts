@@ -1,6 +1,7 @@
 import type { ApolloDriverConfig } from '@nestjs/apollo';
 import { fileURLToPath } from 'node:url';
 import type { AppConfig } from '~/platform/config/app-config.js';
+import { formatError } from './format-error.js';
 
 const SCHEMA_FILE = fileURLToPath(
   new URL('../../../schema.graphql', import.meta.url),
@@ -14,6 +15,6 @@ export function graphqlOptions(config: AppConfig): ApolloDriverConfig {
     sortSchema: true,
     graphiql: environment === 'development',
     introspection: !isProduction,
-    includeStacktraceInErrorResponses: !isProduction,
+    formatError,
   };
 }

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -13,6 +13,8 @@ import { GraphqlOperationLoggingPlugin } from './platform/logging/graphql-operat
 import { configureMongoose } from './platform/database/configure-mongoose.js';
 import { OrganizationsModule } from './features/organizations/organizations.module.js';
 import { UsersModule } from './features/users/users.module.js';
+import { APP_PIPE } from '@nestjs/core';
+import { AuthModule } from './features/auth/auth.module.js';
 
 configureMongoose();
 
@@ -38,7 +40,18 @@ configureMongoose();
     HealthModule,
     OrganizationsModule,
     UsersModule,
+    AuthModule,
   ],
-  providers: [PingResolver, GraphqlOperationLoggingPlugin],
+  providers: [
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    },
+    PingResolver,
+    GraphqlOperationLoggingPlugin,
+  ],
 })
 export class AppModule {}
