@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from './config/app-config.module.js';
 import { LoggerModule } from 'nestjs-pino';
@@ -10,8 +11,9 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { graphqlOptions } from './common/graphql/graphql.options.js';
 import { PingResolver } from './common/graphql/ping.resolver.js';
 import { GraphqlOperationLoggingPlugin } from './common/logging/graphql-operation-logging.plugin.js';
-import { Connection } from 'mongoose';
 import { tenantScopePlugin } from './tenancy/tenant-scope.plugin.js';
+
+mongoose.plugin(tenantScopePlugin);
 
 @Module({
   imports: [
@@ -25,10 +27,6 @@ import { tenantScopePlugin } from './tenancy/tenant-scope.plugin.js';
       useFactory: (config: AppConfig) => ({
         uri: config.get('MONGODB_URI'),
         serverSelectionTimeoutMS: 5000,
-        connectionFactory: (connection: Connection) => {
-          connection.plugin(tenantScopePlugin);
-          return connection;
-        },
       }),
     }),
     GraphQLModule.forRootAsync<ApolloDriverConfig>({

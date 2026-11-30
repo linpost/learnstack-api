@@ -1,9 +1,9 @@
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
-import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import unusedImport from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import eslintConfigPrettier from 'eslint-config-prettier/flat';
 
 const ignorePatterns = globalIgnores(['**/dist/', '**/coverage/']);
 
@@ -50,7 +50,6 @@ const defaultConfigs = {
       },
     ],
     '@typescript-eslint/no-unnecessary-type-assertion': 'off',
-    'prettier/prettier': 'error',
   },
 };
 
@@ -68,7 +67,7 @@ export default defineConfig(
   ignorePatterns,
   js.configs.recommended,
   ts.configs.recommendedTypeChecked,
-  eslintPluginPrettierRecommended,
   defaultConfigs,
   testsConfig,
+  eslintConfigPrettier,
 );

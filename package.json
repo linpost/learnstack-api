@@ -18,7 +18,10 @@
     "test:e2e": "pnpm -r test:e2e"
   },
   "lint-staged": {
-    "*.{ts,mjs}": "eslint --cache --fix",
+    "*.{ts,mjs}": [
+      "eslint --cache --fix",
+      "prettier --write"
+    ],
     "*.{json,yaml,yml,md,html}": "prettier --write"
   },
   "devDependencies": {
@@ -26,7 +29,6 @@
     "@types/node": "catalog:",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-unused-imports": "^4.4.1",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
