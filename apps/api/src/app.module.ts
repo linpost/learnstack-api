@@ -1,4 +1,9 @@
-import { Module, ValidationPipe } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  ValidationPipe,
+} from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -8,13 +13,13 @@ import { AppConfig } from './platform/config/app-config.js';
 import { loggerParams } from './platform/logging/logger.params.js';
 import { HealthModule } from './platform/health/health.module.js';
 import { graphqlOptions } from './platform/graphql/graphql.options.js';
-import { PingResolver } from './platform/graphql/ping.resolver.js';
 import { GraphqlOperationLoggingPlugin } from './platform/logging/graphql-operation-logging.plugin.js';
 import { configureMongoose } from './platform/database/configure-mongoose.js';
 import { OrganizationsModule } from './features/organizations/organizations.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './features/auth/auth.module.js';
+import { tenanScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
 
 configureMongoose();
 
@@ -50,8 +55,11 @@ configureMongoose();
         forbidNonWhitelisted: true,
       }),
     },
-    PingResolver,
     GraphqlOperationLoggingPlugin,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(tenanScopeMiddleware).forRoutes('*');
+  }
+}

@@ -38,7 +38,7 @@ enum Plan {
 }
 
 type Query {
-  ping: String!
+  me: User!
 }
 
 enum Role {

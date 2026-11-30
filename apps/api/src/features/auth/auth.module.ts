@@ -6,6 +6,9 @@ import { AppConfig } from '~/platform/config/app-config.js';
 import { AuthService } from './auth.service.js';
 import { AuthResolver } from './auth.resolver.js';
 import { PasswordHasher } from './password-hasher.js';
+import { APP_GUARD } from '@nestjs/core';
+import { AuthGuard } from './auth.guard.js';
+import { RolesGuard } from './roles.guard.js';
 
 @Module({
   imports: [
@@ -23,6 +26,12 @@ import { PasswordHasher } from './password-hasher.js';
       }),
     }),
   ],
-  providers: [AuthService, AuthResolver, PasswordHasher],
+  providers: [
+    AuthService,
+    AuthResolver,
+    PasswordHasher,
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AuthModule {}

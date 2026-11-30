@@ -16,6 +16,7 @@ import type { AuthPayload } from './auth-payload.model.js';
 import type { LoginInput } from './login.input.js';
 import { PasswordHasher } from './password-hasher.js';
 import type { SignUpInput } from './sign-up.input.js';
+import { JwtClaims } from './jwt-claims.js';
 
 @Injectable()
 export class AuthService {
@@ -89,7 +90,7 @@ export class AuthService {
       sub: user._id.toHexString(),
       orgId: organization._id.toHexString(),
       role: user.role,
-    });
+    } satisfies JwtClaims);
     return { accessToken, organization, user };
   }
 }

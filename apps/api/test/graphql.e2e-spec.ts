@@ -17,9 +17,9 @@ describe('graphql', () => {
   it('answers a query', async () => {
     const res = await request(app.getHttpServer())
       .post('/graphql')
-      .send({ query: '{ ping }' })
+      .send({ query: '{ __typename }' })
       .expect(200);
-    expect(res.body).toEqual({ data: { ping: 'pong' } });
+    expect(res.body).toEqual({ data: { __typename: 'Query' } });
   });
 
   it('rejects an unknown field with a typed code', async () => {

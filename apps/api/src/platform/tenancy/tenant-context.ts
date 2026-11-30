@@ -17,6 +17,10 @@ export class MissingTenantContextError extends Error {
   }
 }
 
+function isSameScope(a: TenantScope, b: TenantScope): boolean {
+  return a.kind === 'tenant' && b.kind === 'tenant' && a.orgId.equals(b.orgId);
+}
+
 export const TenantContext = {
   run<T>(scope: TenantScope, fn: () => T): T {
     return storage.run({ scope }, fn);
@@ -34,5 +38,18 @@ export const TenantContext = {
     const scope = storage.getStore()?.scope;
     if (!scope) throw new MissingTenantContextError();
     return scope.kind == 'tenant' ? scope.orgId : undefined;
+  },
+
+  openRequestScope<T>(fn: () => T): T {
+    return storage.run({}, fn);
+  },
+
+  bindRequestScope(scope: TenantScope): void {
+    const holder = storage.getStore();
+    if (!holder) throw new Error('No request is open');
+    if (holder.scope && !isSameScope(holder.scope, scope)) {
+      throw new Error('Request scope is already bound to another tenant');
+    }
+    holder.scope = scope;
   },
 };

@@ -6,7 +6,9 @@ import {
   HealthCheckService,
   MongooseHealthIndicator,
 } from '@nestjs/terminus';
+import { Public } from '~/platform/access/public.decorator.js';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(
