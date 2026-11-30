@@ -9,6 +9,7 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { graphqlOptions } from './common/graphql/graphql.options.js';
 import { PingResolver } from './common/graphql/ping.resolver.js';
+import { GraphqlOperationLoggingPlugin } from './common/logging/graphql-operation-logging.plugin.js';
 
 @Module({
   imports: [
@@ -31,6 +32,6 @@ import { PingResolver } from './common/graphql/ping.resolver.js';
     }),
     HealthModule,
   ],
-  providers: [PingResolver],
+  providers: [PingResolver, GraphqlOperationLoggingPlugin],
 })
 export class AppModule {}
