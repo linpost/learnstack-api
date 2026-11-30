@@ -1,0 +1,64 @@
+import {
+  Args,
+  ID,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
+import { Course } from './course.schema.js';
+import { CoursesService } from './courses.service.js';
+import { UsersRepository } from '~/features//users/users.repository.js';
+import { ParseObjectIdPipe } from '~/platform/validation/parse-object-id.pipe.js';
+import { Types } from 'mongoose';
+import type { Actor } from '~/features/auth/actor.js';
+import { CurrentUser } from '~/features/auth/current-user.decorator.js';
+import { Roles } from '~/features/auth/roles.decorator.js';
+import { Role } from '~/features/users/role.js';
+import { CreateCourseInput } from './create-course.input.js';
+import { UpdateCourseInput } from './update-course.input.js';
+import { User, UserRecord } from '~/features/users/user.schema.js';
+import { NotFoundError } from '~/platform/errors/domain-errors.js';
+
+@Resolver(() => Course)
+export class CoursesResolver {
+  constructor(
+    private readonly courses: CoursesService,
+    private readonly users: UsersRepository,
+  ) {}
+
+  @Query(() => Course, { nullable: true })
+  course(
+    @Args('id', { type: () => ID }, ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() actor: Actor,
+  ): Promise<Course> {
+    return this.courses.findVisible(id, actor);
+  }
+
+  @Roles(Role.INSTRUCTOR, Role.ADMIN)
+  @Mutation(() => Course)
+  createCourse(
+    @Args('input') input: CreateCourseInput,
+    @CurrentUser() actor: Actor,
+  ): Promise<Course> {
+    return this.courses.create(input, actor);
+  }
+
+  @Roles(Role.INSTRUCTOR, Role.ADMIN)
+  @Mutation(() => Course)
+  updateCourse(
+    @Args('id', { type: () => ID }, ParseObjectIdPipe) id: Types.ObjectId,
+    @Args('input') input: UpdateCourseInput,
+    @CurrentUser() actor: Actor,
+  ): Promise<Course> {
+    return this.courses.update(id, input, actor);
+  }
+
+  @ResolveField(() => User)
+  async author(@Parent() course: Course): Promise<UserRecord> {
+    const author = await this.users.findById(course.authorId);
+    if (!author) throw new NotFoundError('Author not found');
+    return author;
+  }
+}

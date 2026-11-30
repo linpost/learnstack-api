@@ -1,0 +1,31 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Course, CourseChanges, NewCourse } from './course.schema.js';
+import { Model, Types } from 'mongoose';
+
+@Injectable()
+export class CoursesRepository {
+  constructor(
+    @InjectModel(Course.name) private readonly courses: Model<Course>,
+  ) {}
+
+  async create(input: NewCourse): Promise<Course> {
+    const created = await this.courses.create(input);
+    return created.toObject();
+  }
+
+  findById(id: Types.ObjectId): Promise<Course | null> {
+    return this.courses.findById(id).lean().exec();
+  }
+
+  update(id: Types.ObjectId, changes: CourseChanges): Promise<Course | null> {
+    return this.courses
+      .findOneAndUpdate(
+        { _id: id },
+        { $set: changes },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+}

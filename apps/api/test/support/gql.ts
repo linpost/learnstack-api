@@ -11,3 +11,12 @@ export function gql(
     .post('/graphql')
     .send({ query, variables });
 }
+
+export function gqlAs(
+  app: INestApplication<App>,
+  token: string,
+  query: string,
+  variables?: object,
+): request.Test {
+  return gql(app, query, variables).set('authorization', `Bearer ${token}`);
+}

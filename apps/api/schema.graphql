@@ -8,6 +8,25 @@ type AuthPayload {
   user: User!
 }
 
+type Course {
+  author: User!
+  createdAt: DateTime!
+  description: String!
+  id: ID!
+  status: CourseStatus!
+  title: String!
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
+input CreateCourseInput {
+  description: String
+  title: String!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -20,8 +39,10 @@ input LoginInput {
 }
 
 type Mutation {
+  createCourse(input: CreateCourseInput!): Course!
   login(input: LoginInput!): AuthPayload!
   signUp(input: SignUpInput!): AuthPayload!
+  updateCourse(id: ID!, input: UpdateCourseInput!): Course!
 }
 
 type Organization {
@@ -38,6 +59,7 @@ enum Plan {
 }
 
 type Query {
+  course(id: ID!): Course
   me: User!
 }
 
@@ -53,6 +75,11 @@ input SignUpInput {
   orgName: String!
   orgSlug: String!
   password: String!
+}
+
+input UpdateCourseInput {
+  description: String
+  title: String
 }
 
 type User {
