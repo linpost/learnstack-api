@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GraphQLModule } from '@nestjs/graphql';
@@ -11,9 +10,11 @@ import { HealthModule } from './platform/health/health.module.js';
 import { graphqlOptions } from './platform/graphql/graphql.options.js';
 import { PingResolver } from './platform/graphql/ping.resolver.js';
 import { GraphqlOperationLoggingPlugin } from './platform/logging/graphql-operation-logging.plugin.js';
-import { tenantScopePlugin } from './platform/tenancy/tenant-scope.plugin.js';
+import { configureMongoose } from './platform/database/configure-mongoose.js';
+import { OrganizationsModule } from './features/organizations/organizations.module.js';
+import { UsersModule } from './features/users/users.module.js';
 
-mongoose.plugin(tenantScopePlugin);
+configureMongoose();
 
 @Module({
   imports: [
@@ -35,6 +36,8 @@ mongoose.plugin(tenantScopePlugin);
       useFactory: graphqlOptions,
     }),
     HealthModule,
+    OrganizationsModule,
+    UsersModule,
   ],
   providers: [PingResolver, GraphqlOperationLoggingPlugin],
 })

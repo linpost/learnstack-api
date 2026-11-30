@@ -59,6 +59,7 @@ const defaultConfigs = {
     '@typescript-eslint/no-non-null-assertion': 'error',
     'no-useless-escape': 'off',
     'unused-imports/no-unused-imports': 'error',
+    '@typescript-eslint/no-unused-vars': 'off',
     'unused-imports/no-unused-vars': [
       'error',
       {
