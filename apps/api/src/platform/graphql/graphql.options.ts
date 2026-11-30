@@ -1,6 +1,6 @@
 import type { ApolloDriverConfig } from '@nestjs/apollo';
 import { fileURLToPath } from 'node:url';
-import type { AppConfig } from '../../config/app-config.js';
+import type { AppConfig } from '~/platform/config/app-config.js';
 
 const SCHEMA_FILE = fileURLToPath(
   new URL('../../../schema.graphql', import.meta.url),

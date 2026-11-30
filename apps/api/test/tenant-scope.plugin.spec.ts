@@ -3,8 +3,8 @@ import { inject } from 'vitest';
 import {
   MissingTenantContextError,
   TenantContext,
-} from '../src/tenancy/tenant-context.js';
-import { tenantScopePlugin } from '../src/tenancy/tenant-scope.plugin.js';
+} from '~/platform/tenancy/tenant-context.js';
+import { tenantScopePlugin } from '~/platform/tenancy/tenant-scope.plugin.js';
 
 interface Course {
   orgId: Types.ObjectId;

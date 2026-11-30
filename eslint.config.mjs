@@ -8,6 +8,24 @@ import eslintConfigPrettier from 'eslint-config-prettier/flat';
 const ignorePatterns = globalIgnores(['**/dist/', '**/coverage/']);
 
 /** @type { import("eslint").Linter.Config } */
+const nestStructureConfig = {
+  files: ['apps/api/src/platform/**/*.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: ['~/features/*', '**/features/*'],
+            message: 'platform/ must not depend on features/.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/** @type { import("eslint").Linter.Config } */
 const defaultConfigs = {
   files: ['**/*.ts', '**/*.tsx', '**/*.mjs'],
   languageOptions: {
@@ -69,5 +87,6 @@ export default defineConfig(
   ts.configs.recommendedTypeChecked,
   defaultConfigs,
   testsConfig,
+  nestStructureConfig,
   eslintConfigPrettier,
 );

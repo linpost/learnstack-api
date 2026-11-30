@@ -1,4 +1,4 @@
-import { envSchema } from '../src/config/env.schema.js';
+import { envSchema } from '~/platform/config/env.schema.js';
 
 describe('envSchema', () => {
   it('applies defaults when variables are missing', () => {
