@@ -5,6 +5,10 @@ import { AppConfig } from './config/app-config.js';
 import { loggerParams } from './common/logging/logger.params.js';
 import { HealthModule } from './health/health.module.js';
 import { MongooseModule } from '@nestjs/mongoose';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { graphqlOptions } from './common/graphql/graphql.options.js';
+import { PingResolver } from './common/graphql/ping.resolver.js';
 
 @Module({
   imports: [
@@ -20,7 +24,13 @@ import { MongooseModule } from '@nestjs/mongoose';
         serverSelectionTimeoutMS: 5000,
       }),
     }),
+    GraphQLModule.forRootAsync<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      inject: [AppConfig],
+      useFactory: graphqlOptions,
+    }),
     HealthModule,
   ],
+  providers: [PingResolver],
 })
 export class AppModule {}

@@ -6,6 +6,7 @@
   "scripts": {
     "prepare": "husky",
     "dev": "pnpm --filter @learnstack/api start:dev",
+    "dev:all": "pnpm db:up & pnpm dev",
     "db:up": "pnpm --filter @learnstack/infra run up",
     "db:down": "pnpm --filter @learnstack/infra run down",
     "db:logs": "pnpm --filter @learnstack/infra run logs",
