@@ -6,6 +6,7 @@ import { LessonsResolver } from './lessons.resolver.js';
 import { CourseLessonsResolver } from './course-lessons.resolver.js';
 import { Lesson, LessonSchema } from './lesson.schema.js';
 import { CoursesModule } from '~/features/courses/courses.module.js';
+import { LessonLoaders } from './lesson.loaders.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { CoursesModule } from '~/features/courses/courses.module.js';
     LessonsService,
     LessonsResolver,
     CourseLessonsResolver,
+    LessonLoaders,
   ],
   exports: [LessonsService],
 })

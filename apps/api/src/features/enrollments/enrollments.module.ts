@@ -8,6 +8,7 @@ import { CourseEnrollmentResolver } from './course-enrollment.resolver.js';
 import { LessonProgressResolver } from './lesson-progress.resolver.js';
 import { EnrollmentsResolver } from './enrollments.resolver.js';
 import { Enrollment, EnrollmentSchema } from './enrollment.schema.js';
+import { EnrollmentLoaders } from './enrollment.loaders.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { Enrollment, EnrollmentSchema } from './enrollment.schema.js';
     EnrollmentsResolver,
     CourseEnrollmentResolver,
     LessonProgressResolver,
+    EnrollmentLoaders,
   ],
   exports: [EnrollmentsService],
 })

@@ -26,6 +26,13 @@ export class CoursesRepository {
     return this.courses.findById(id).lean().exec();
   }
 
+  findByIds(ids: readonly Types.ObjectId[]): Promise<Course[]> {
+    return this.courses
+      .find({ _id: { $in: ids } })
+      .lean()
+      .exec();
+  }
+
   async findPage(
     status: CourseStatus | undefined,
     page: PageRequest,

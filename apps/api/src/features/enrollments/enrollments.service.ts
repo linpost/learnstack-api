@@ -53,10 +53,6 @@ export class EnrollmentsService {
     return this.enrollments.findPageForUser(actor.userId, pageRequest(args));
   }
 
-  findMine(courseId: Types.ObjectId, actor: Actor): Promise<Enrollment | null> {
-    return this.enrollments.findOne(courseId, actor.userId);
-  }
-
   statsFor(course: Course): Promise<CourseStats> {
     return this.enrollments.statsForCourse(course._id, course.lessonOrder);
   }

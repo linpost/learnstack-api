@@ -34,11 +34,14 @@ export class EnrollmentsRepository {
       .exec();
   }
 
-  findOne(
-    courseId: Types.ObjectId,
+  findForUser(
+    courseIds: readonly Types.ObjectId[],
     userId: Types.ObjectId,
-  ): Promise<Enrollment | null> {
-    return this.enrollments.findOne({ courseId, userId }).lean().exec();
+  ): Promise<Enrollment[]> {
+    return this.enrollments
+      .find({ userId, courseId: { $in: courseIds } })
+      .lean()
+      .exec();
   }
 
   async findPageForUser(

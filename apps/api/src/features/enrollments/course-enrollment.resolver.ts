@@ -5,17 +5,24 @@ import type { Actor } from '~/features/auth/actor.js';
 import { EnrollmentsService } from './enrollments.service.js';
 import { Enrollment } from './enrollment.schema.js';
 import { CourseStats } from './course-stats.model.js';
+import { EnrollmentLoaders } from './enrollment.loaders.js';
+import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
+import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
 
 @Resolver(() => Course)
 export class CourseEnrollmentResolver {
-  constructor(private readonly enrollments: EnrollmentsService) {}
+  constructor(
+    private readonly enrollments: EnrollmentsService,
+    private readonly enrollmentLoaders: EnrollmentLoaders,
+  ) {}
 
   @ResolveField(() => Enrollment, { nullable: true })
   myEnrollment(
     @Parent() course: Course,
     @CurrentUser() actor: Actor,
+    @Loaders() loaders: RequestLoaders,
   ): Promise<Enrollment | null> {
-    return this.enrollments.findMine(course._id, actor);
+    return this.enrollmentLoaders.mineByCourse(loaders, actor).load(course._id);
   }
 
   @ResolveField(() => CourseStats)

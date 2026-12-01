@@ -19,7 +19,7 @@ export class LessonsRepository {
     return this.lessons.findById(id).lean().exec();
   }
 
-  findByIds(ids: Types.ObjectId[]): Promise<Lesson[]> {
+  findByIds(ids: readonly Types.ObjectId[]): Promise<Lesson[]> {
     return this.lessons
       .find({ _id: { $in: ids } })
       .lean()

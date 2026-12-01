@@ -5,6 +5,7 @@ import { UsersModule } from '~/features/users/users.module.js';
 import { CoursesRepository } from './courses.repository.js';
 import { CoursesResolver } from './courses.resolver.js';
 import { CoursesService } from './courses.service.js';
+import { CourseLoaders } from './course.loaders.js';
 
 @Module({
   imports: [
@@ -16,7 +17,12 @@ import { CoursesService } from './courses.service.js';
     ]),
     UsersModule,
   ],
-  providers: [CoursesRepository, CoursesService, CoursesResolver],
-  exports: [CoursesRepository, CoursesService, CoursesResolver],
+  providers: [
+    CoursesRepository,
+    CoursesService,
+    CoursesResolver,
+    CourseLoaders,
+  ],
+  exports: [CoursesRepository, CoursesService, CourseLoaders],
 })
 export class CoursesModule {}

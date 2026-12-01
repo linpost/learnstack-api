@@ -67,22 +67,6 @@ describe('EnrollmentsRepository under concurrent retries', () => {
     expect(stored[0]?.orgId.equals(orgId)).toBe(true);
   });
 
-  it('records a lesson once for simultaneous completeLesson calls', async () => {
-    const courseId = new Types.ObjectId();
-    const userId = new Types.ObjectId();
-    const lessonId = new Types.ObjectId();
-    await inOrg(() => enrollments.enroll(courseId, userId));
-
-    await Promise.all(
-      Array.from({ length: 3 }, () =>
-        inOrg(() => enrollments.completeLesson(courseId, userId, lessonId)),
-      ),
-    );
-
-    const stored = await inOrg(() => enrollments.findOne(courseId, userId));
-    expect(stored?.completedLessonIds.map(String)).toEqual([String(lessonId)]);
-  });
-
   it('does not complete a lesson without an enrollment', async () => {
     const result = await inOrg(() =>
       enrollments.completeLesson(

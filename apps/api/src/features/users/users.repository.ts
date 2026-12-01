@@ -21,6 +21,13 @@ export class UsersRepository {
     return this.users.findById(id).lean().exec();
   }
 
+  findByIds(ids: readonly Types.ObjectId[]): Promise<UserRecord[]> {
+    return this.users
+      .find({ _id: { $in: ids } })
+      .lean()
+      .exec();
+  }
+
   findCredentialsByEmail(email: string): Promise<User | null> {
     return this.users
       .findOne({ email: normalizeEmail(email) })

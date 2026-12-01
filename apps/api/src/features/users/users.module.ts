@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from './user.schema.js';
 import { UsersRepository } from './users.repository.js';
 import { UsersResolver } from './users.resolver.js';
+import { UserLoaders } from './user.loaders.js';
 
 @Module({
   imports: [
@@ -13,7 +14,7 @@ import { UsersResolver } from './users.resolver.js';
       },
     ]),
   ],
-  providers: [UsersRepository, UsersResolver],
-  exports: [UsersRepository],
+  providers: [UsersRepository, UsersResolver, UserLoaders],
+  exports: [UsersRepository, UserLoaders],
 })
 export class UsersModule {}

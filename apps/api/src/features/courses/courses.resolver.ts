@@ -9,7 +9,6 @@ import {
 } from '@nestjs/graphql';
 import { Course } from './course.schema.js';
 import { CoursesService } from './courses.service.js';
-import { UsersRepository } from '~/features/users/users.repository.js';
 import { ParseObjectIdPipe } from '~/platform/validation/parse-object-id.pipe.js';
 import { Types } from 'mongoose';
 import type { Actor } from '~/features/auth/actor.js';
@@ -23,12 +22,15 @@ import { NotFoundError } from '~/platform/errors/domain-errors.js';
 import { ReorderLessonsInput } from './reorder-lessons.input.js';
 import { ConnectionOf } from '~/platform/graphql/pagination/connection.js';
 import { CourseConnection, CoursesArgs } from './courses.pages.js';
+import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
+import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
+import { UserLoaders } from '~/features/users/user.loaders.js';
 
 @Resolver(() => Course)
 export class CoursesResolver {
   constructor(
     private readonly coursesService: CoursesService,
-    private readonly users: UsersRepository,
+    private readonly userLoaders: UserLoaders,
   ) {}
 
   @Query(() => Course, { nullable: true })
@@ -89,8 +91,11 @@ export class CoursesResolver {
   }
 
   @ResolveField(() => User)
-  async author(@Parent() course: Course): Promise<UserRecord> {
-    const author = await this.users.findById(course.authorId);
+  async author(
+    @Parent() course: Course,
+    @Loaders() loaders: RequestLoaders,
+  ): Promise<UserRecord> {
+    const author = await this.userLoaders.byId(loaders).load(course.authorId);
     if (!author) throw new NotFoundError('Author not found');
     return author;
   }

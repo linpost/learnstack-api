@@ -48,6 +48,15 @@ const CATALOG = `
 
 const COURSES = 5;
 const LESSONS_PER_COURSE = 3;
+const CATALOG_QUERIES = 4;
+
+interface CatalogBody {
+  data: {
+    courses: {
+      edges: Array<{ node: { myEnrollment: { id: string } | null } }>;
+    };
+  };
+}
 
 describe('database queries per GraphQL operation', () => {
   let app: INestApplication<App>;
@@ -111,18 +120,42 @@ describe('database queries per GraphQL operation', () => {
       gqlAs(app, tenant.learner.token, CATALOG).expect(200),
     ]);
 
-    expect(first.body.extensions.dbQueries).toBe(
+    expect([
+      first.body.extensions.dbQueries,
       second.body.extensions.dbQueries,
-    );
+    ]).toEqual([CATALOG_QUERIES, CATALOG_QUERIES]);
   });
 
-  it('records the catalog query before DataLoaders', async () => {
+  it('batches the catalog query into one query per collection', async () => {
     const res = await gqlAs(app, tenant.learner.token, CATALOG).expect(200);
 
     expect(res.body.errors).toBeUndefined();
     expect(res.body.data.courses.edges).toHaveLength(COURSES);
-    expect(res.body.extensions.dbQueries).toBe(
-      1 + COURSES * 3 + COURSES * LESSONS_PER_COURSE,
+    expect(res.body.extensions.dbQueries).toBe(CATALOG_QUERIES);
+  });
+
+  it('costs the same for one course as for a full page', async () => {
+    const res = await gqlAs(
+      app,
+      tenant.learner.token,
+      CATALOG.replace('first: 5', 'first: 1'),
+    ).expect(200);
+
+    expect(res.body.data.courses.edges).toHaveLength(1);
+    expect(res.body.extensions.dbQueries).toBe(CATALOG_QUERIES);
+  });
+
+  it('keeps each request its own loaders', async () => {
+    const [enrolled, notEnrolled] = await Promise.all([
+      gqlAs(app, tenant.learner.token, CATALOG).expect(200),
+      gqlAs(app, tenant.otherLearner.token, CATALOG).expect(200),
+    ]);
+
+    const enrollmentsOf = (body: CatalogBody): unknown[] =>
+      body.data.courses.edges.map(edge => edge.node.myEnrollment);
+    expect(enrollmentsOf(enrolled.body as CatalogBody)).not.toContain(null);
+    expect(enrollmentsOf(notEnrolled.body as CatalogBody)).toEqual(
+      Array(COURSES).fill(null),
     );
   });
 });

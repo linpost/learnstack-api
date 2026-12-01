@@ -1,22 +1,23 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Course } from '~/features/courses/course.schema.js';
-import { LessonsRepository } from './lessons.repository.js';
 import { Lesson } from './lesson.schema.js';
+import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
+import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
+import { LessonLoaders } from './lesson.loaders.js';
 
 @Resolver(() => Course)
 export class CourseLessonsResolver {
-  constructor(private readonly lessonsRepo: LessonsRepository) {}
+  constructor(private readonly lessonLoaders: LessonLoaders) {}
 
   @ResolveField(() => [Lesson])
-  async lessons(@Parent() course: Course): Promise<Lesson[]> {
-    const lessons = await this.lessonsRepo.findByIds(course.lessonOrder);
-    const position = new Map(
-      course.lessonOrder.map((id, index) => [id.toHexString(), index]),
+  async lessons(
+    @Parent() course: Course,
+    @Loaders() loaders: RequestLoaders,
+  ): Promise<Lesson[]> {
+    const loader = this.lessonLoaders.byId(loaders);
+    const lessons = await Promise.all(
+      course.lessonOrder.map(id => loader.load(id)),
     );
-    return lessons.sort(
-      (a, b) =>
-        (position.get(a._id.toHexString()) ?? 0) -
-        (position.get(b._id.toHexString()) ?? 0),
-    );
+    return lessons.filter(lesson => lesson !== null);
   }
 }

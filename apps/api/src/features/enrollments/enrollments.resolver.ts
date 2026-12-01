@@ -10,7 +10,6 @@ import {
 import { Types } from 'mongoose';
 import { ParseObjectIdPipe } from '~/platform/validation/parse-object-id.pipe.js';
 import { NotFoundError } from '~/platform/errors/domain-errors.js';
-import { CoursesRepository } from '~/features/courses/courses.repository.js';
 import { Roles } from '~/features/auth/roles.decorator.js';
 import { Role } from '~/features/users/role.js';
 import { CurrentUser } from '~/features/auth/current-user.decorator.js';
@@ -21,12 +20,15 @@ import { EnrollmentsService } from './enrollments.service.js';
 import { EnrollmentConnection } from './enrollments.pages.js';
 import { PageArgs } from '~/platform/graphql/pagination/page.args.js';
 import { ConnectionOf } from '~/platform/graphql/pagination/connection.js';
+import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
+import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
+import { CourseLoaders } from '~/features/courses/course.loaders.js';
 
 @Resolver(() => Enrollment)
 export class EnrollmentsResolver {
   constructor(
     private readonly enrollments: EnrollmentsService,
-    private readonly coursesRepository: CoursesRepository,
+    private readonly courseLoaders: CourseLoaders,
   ) {}
 
   @Roles(Role.LEARNER)
@@ -58,8 +60,13 @@ export class EnrollmentsResolver {
   }
 
   @ResolveField(() => Course)
-  async course(@Parent() enrollment: Enrollment): Promise<Course> {
-    const course = await this.coursesRepository.findById(enrollment.courseId);
+  async course(
+    @Parent() enrollment: Enrollment,
+    @Loaders() loaders: RequestLoaders,
+  ): Promise<Course> {
+    const course = await this.courseLoaders
+      .byId(loaders)
+      .load(enrollment.courseId);
     if (!course) throw new NotFoundError('Course not found');
     return course;
   }
