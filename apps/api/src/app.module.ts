@@ -17,7 +17,7 @@ import { GraphqlOperationLoggingPlugin } from './platform/logging/graphql-operat
 import { configureMongoose } from './platform/database/configure-mongoose.js';
 import { OrganizationsModule } from './features/organizations/organizations.module.js';
 import { UsersModule } from './features/users/users.module.js';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './features/auth/auth.module.js';
 import { tenantScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
 import { CoursesModule } from './features/courses/courses.module.js';
@@ -27,6 +27,8 @@ import { Connection } from 'mongoose';
 import { QueryCounter } from './platform/database/query-counter.js';
 import { queryCountMiddleware } from './platform/database/query-count.middleware.js';
 import { QueryComplexityPlugin } from './platform/graphql/query-complexity.plugin.js';
+import { DomainErrorFilter } from './platform/errors/domain-error.filter.js';
+import { TutorModule } from './features/tutor/tutor.module.js';
 
 configureMongoose();
 
@@ -59,6 +61,7 @@ configureMongoose();
     CoursesModule,
     LessonsModule,
     EnrollmentsModule,
+    TutorModule,
   ],
   providers: [
     {
@@ -68,6 +71,7 @@ configureMongoose();
         forbidNonWhitelisted: true,
       }),
     },
+    { provide: APP_FILTER, useClass: DomainErrorFilter },
     GraphqlOperationLoggingPlugin,
     QueryComplexityPlugin,
   ],
