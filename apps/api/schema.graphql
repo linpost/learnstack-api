@@ -15,8 +15,15 @@ type Course {
   id: ID!
   lessons: [Lesson!]!
   myEnrollment: Enrollment
+  stats: CourseStats!
   status: CourseStatus!
   title: String!
+}
+
+type CourseStats {
+  """Average fraction of lessons completed, from 0 to 1"""
+  completionRate: Float!
+  enrolledCount: Int!
 }
 
 enum CourseStatus {

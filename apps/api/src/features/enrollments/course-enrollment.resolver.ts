@@ -4,6 +4,7 @@ import { Course } from '~/features/courses/course.schema.js';
 import type { Actor } from '~/features/auth/actor.js';
 import { EnrollmentsService } from './enrollments.service.js';
 import { Enrollment } from './enrollment.schema.js';
+import { CourseStats } from './course-stats.model.js';
 
 @Resolver(() => Course)
 export class CourseEnrollmentResolver {
@@ -15,5 +16,10 @@ export class CourseEnrollmentResolver {
     @CurrentUser() actor: Actor,
   ): Promise<Enrollment | null> {
     return this.enrollments.findMine(course._id, actor);
+  }
+
+  @ResolveField(() => CourseStats)
+  stats(@Parent() course: Course): Promise<CourseStats> {
+    return this.enrollments.statsFor(course);
   }
 }

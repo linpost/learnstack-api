@@ -5,8 +5,10 @@ import { LessonsService } from '~/features/lessons/lessons.service.js';
 import { Actor } from '~/features/auth/actor.js';
 import { CourseStatus } from '~/features/courses/course-status.js';
 import { BadUserInputError } from '~/platform/errors/domain-errors.js';
+import { Course } from '~/features/courses/course.schema.js';
 import { Enrollment } from './enrollment.schema.js';
 import { EnrollmentsRepository } from './enrollments.repository.js';
+import { CourseStats } from './course-stats.model.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -44,5 +46,9 @@ export class EnrollmentsService {
 
   findMine(courseId: Types.ObjectId, actor: Actor): Promise<Enrollment | null> {
     return this.enrollments.findOne(courseId, actor.userId);
+  }
+
+  statsFor(course: Course): Promise<CourseStats> {
+    return this.enrollments.statsForCourse(course._id, course.lessonOrder);
   }
 }
