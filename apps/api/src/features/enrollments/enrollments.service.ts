@@ -1,0 +1,48 @@
+import { Injectable } from '@nestjs/common';
+import { Types } from 'mongoose';
+import { CoursesService } from '~/features/courses/courses.service.js';
+import { LessonsService } from '~/features/lessons/lessons.service.js';
+import { Actor } from '~/features/auth/actor.js';
+import { CourseStatus } from '~/features/courses/course-status.js';
+import { BadUserInputError } from '~/platform/errors/domain-errors.js';
+import { Enrollment } from './enrollment.schema.js';
+import { EnrollmentsRepository } from './enrollments.repository.js';
+
+@Injectable()
+export class EnrollmentsService {
+  constructor(
+    private readonly enrollments: EnrollmentsRepository,
+    private readonly courses: CoursesService,
+    private readonly lessons: LessonsService,
+  ) {}
+
+  async enroll(courseId: Types.ObjectId, actor: Actor): Promise<Enrollment> {
+    const course = await this.courses.findVisible(courseId, actor);
+    if (course.status !== CourseStatus.PUBLISHED) {
+      throw new BadUserInputError('Only published courses accept enrollments');
+    }
+    return this.enrollments.enroll(courseId, actor.userId);
+  }
+
+  async completeLesson(
+    lessonId: Types.ObjectId,
+    actor: Actor,
+  ): Promise<Enrollment> {
+    const lesson = await this.lessons.findVisible(lessonId, actor);
+    const enrollment = await this.enrollments.completeLesson(
+      lesson.courseId,
+      actor.userId,
+      lesson._id,
+    );
+    if (!enrollment) {
+      throw new BadUserInputError(
+        'Enroll in the course before completing its lessons',
+      );
+    }
+    return enrollment;
+  }
+
+  findMine(courseId: Types.ObjectId, actor: Actor): Promise<Enrollment | null> {
+    return this.enrollments.findOne(courseId, actor.userId);
+  }
+}

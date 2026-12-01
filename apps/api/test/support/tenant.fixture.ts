@@ -25,6 +25,7 @@ export interface TestTenant {
   instructor: TestMember;
   otherInstructor: TestMember;
   learner: TestMember;
+  otherLearner: TestMember;
 }
 
 interface SignUpPayload {
@@ -74,5 +75,6 @@ export async function createTenant(
     instructor: await member(Role.INSTRUCTOR, 'instructor@test.dev'),
     otherInstructor: await member(Role.INSTRUCTOR, 'instructor2@test.dev'),
     learner: await member(Role.LEARNER, 'learner@test.dev'),
+    otherLearner: await member(Role.LEARNER, 'learner2@test.dev'),
   };
 }

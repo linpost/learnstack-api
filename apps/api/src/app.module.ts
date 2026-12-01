@@ -22,6 +22,7 @@ import { AuthModule } from './features/auth/auth.module.js';
 import { tenanScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
 import { CoursesModule } from './features/courses/courses.module.js';
 import { LessonsModule } from './features/lessons/lessons.module.js';
+import { EnrollmentsModule } from './features/enrollments/enrollments.module.js';
 
 configureMongoose();
 
@@ -50,6 +51,7 @@ configureMongoose();
     AuthModule,
     CoursesModule,
     LessonsModule,
+    EnrollmentsModule,
   ],
   providers: [
     {

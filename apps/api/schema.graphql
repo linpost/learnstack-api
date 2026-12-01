@@ -14,6 +14,7 @@ type Course {
   description: String!
   id: ID!
   lessons: [Lesson!]!
+  myEnrollment: Enrollment
   status: CourseStatus!
   title: String!
 }
@@ -40,15 +41,28 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+type Enrollment {
+  completedLessonIds: [ID!]!
+  course: Course!
+  enrolledAt: DateTime!
+  id: ID!
+  lastActivityAt: DateTime!
+}
+
 type Lesson {
   body: String!
   course: Course!
   createdAt: DateTime!
   estimatedMinutes: Int!
   id: ID!
+  myProgress: LessonProgress
   title: String!
   updatedAt: DateTime!
   version: Int!
+}
+
+type LessonProgress {
+  completed: Boolean!
 }
 
 input LoginInput {
@@ -58,8 +72,10 @@ input LoginInput {
 }
 
 type Mutation {
+  completeLesson(lessonId: ID!): Enrollment!
   createCourse(input: CreateCourseInput!): Course!
   createLesson(input: CreateLessonInput!): Lesson!
+  enroll(courseId: ID!): Enrollment!
   login(input: LoginInput!): AuthPayload!
   publishCourse(id: ID!): Course!
   reorderLessons(input: ReorderLessonsInput!): Course!
