@@ -1,5 +1,5 @@
 import type { Params } from 'nestjs-pino';
-import { AppConfig } from '~/platform/config/app-config.js';
+import type { AppConfig } from '~/platform/config/app-config.js';
 import { requestIdFrom } from './request-id.js';
 
 interface SerializedRequest {

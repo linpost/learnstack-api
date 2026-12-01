@@ -1,5 +1,5 @@
-import { Types } from 'mongoose';
-import { Role } from '~/features/users/role.js';
+import type { Types } from 'mongoose';
+import type { Role } from '~/features/users/role.js';
 
 export interface Actor {
   userId: Types.ObjectId;

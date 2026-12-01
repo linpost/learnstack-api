@@ -1,9 +1,9 @@
 import {
   createParamDecorator,
-  ExecutionContext,
+  type ExecutionContext,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Actor } from './actor.js';
+import type { Actor } from './actor.js';
 import { requestFrom } from './request-from.js';
 
 export const CurrentUser = createParamDecorator(

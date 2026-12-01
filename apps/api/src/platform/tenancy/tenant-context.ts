@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import type { Types } from 'mongoose';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export type TenantScope =

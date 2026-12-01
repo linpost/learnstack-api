@@ -5,7 +5,7 @@ import { configureMongoose } from '~/platform/database/configure-mongoose.js';
 import { OrganizationsModule } from './organizations.module.js';
 import { OrganizationsRepository } from './organizations.repository.js';
 import { Organization } from './organization.schema.js';
-import { Model } from 'mongoose';
+import type { Model } from 'mongoose';
 
 configureMongoose();
 

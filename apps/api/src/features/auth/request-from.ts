@@ -1,6 +1,6 @@
-import { ExecutionContext } from '@nestjs/common';
+import type { ExecutionContext } from '@nestjs/common';
 import { GqlExecutionContext, type GqlContextType } from '@nestjs/graphql';
-import { Request } from 'express';
+import type { Request } from 'express';
 
 export function requestFrom(context: ExecutionContext): Request {
   return context.getType<GqlContextType>() == 'graphql'
