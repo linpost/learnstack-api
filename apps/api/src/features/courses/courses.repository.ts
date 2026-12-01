@@ -3,6 +3,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Course, CourseChanges, NewCourse } from './course.schema.js';
 import { Model, Types } from 'mongoose';
 import { CourseStatus } from './course-status.js';
+import {
+  afterCursor,
+  ConnectionOf,
+  newestFirst,
+  PageRequest,
+  toConnection,
+} from '~/platform/graphql/pagination/connection.js';
 
 @Injectable()
 export class CoursesRepository {
@@ -17,6 +24,22 @@ export class CoursesRepository {
 
   findById(id: Types.ObjectId): Promise<Course | null> {
     return this.courses.findById(id).lean().exec();
+  }
+
+  async findPage(
+    status: CourseStatus | undefined,
+    page: PageRequest,
+  ): Promise<ConnectionOf<Course>> {
+    const rows = await this.courses
+      .find({
+        ...(status ? { status } : {}),
+        ...afterCursor('createdAt', page.after),
+      })
+      .sort(newestFirst('createdAt'))
+      .limit(page.first + 1)
+      .lean()
+      .exec();
+    return toConnection(rows, page, row => row.createdAt);
   }
 
   update(id: Types.ObjectId, changes: CourseChanges): Promise<Course | null> {

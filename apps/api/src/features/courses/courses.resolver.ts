@@ -21,11 +21,13 @@ import { UpdateCourseInput } from './update-course.input.js';
 import { User, UserRecord } from '~/features/users/user.schema.js';
 import { NotFoundError } from '~/platform/errors/domain-errors.js';
 import { ReorderLessonsInput } from './reorder-lessons.input.js';
+import { ConnectionOf } from '~/platform/graphql/pagination/connection.js';
+import { CourseConnection, CoursesArgs } from './courses.pages.js';
 
 @Resolver(() => Course)
 export class CoursesResolver {
   constructor(
-    private readonly courses: CoursesService,
+    private readonly coursesService: CoursesService,
     private readonly users: UsersRepository,
   ) {}
 
@@ -34,7 +36,15 @@ export class CoursesResolver {
     @Args('id', { type: () => ID }, ParseObjectIdPipe) id: Types.ObjectId,
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
-    return this.courses.findVisible(id, actor);
+    return this.coursesService.findVisible(id, actor);
+  }
+
+  @Query(() => CourseConnection)
+  courses(
+    @Args() args: CoursesArgs,
+    @CurrentUser() actor: Actor,
+  ): Promise<ConnectionOf<Course>> {
+    return this.coursesService.list(args, actor);
   }
 
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
@@ -43,7 +53,7 @@ export class CoursesResolver {
     @Args('input') input: CreateCourseInput,
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
-    return this.courses.create(input, actor);
+    return this.coursesService.create(input, actor);
   }
 
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
@@ -53,7 +63,7 @@ export class CoursesResolver {
     @Args('input') input: UpdateCourseInput,
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
-    return this.courses.update(id, input, actor);
+    return this.coursesService.update(id, input, actor);
   }
 
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
@@ -62,7 +72,7 @@ export class CoursesResolver {
     @Args('id', { type: () => ID }, ParseObjectIdPipe) id: Types.ObjectId,
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
-    return this.courses.publish(id, actor);
+    return this.coursesService.publish(id, actor);
   }
 
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
@@ -71,7 +81,7 @@ export class CoursesResolver {
     @Args('input') input: ReorderLessonsInput,
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
-    return this.courses.reorderLessons(
+    return this.coursesService.reorderLessons(
       new Types.ObjectId(input.courseId),
       input.lessonIds.map(id => new Types.ObjectId(id)),
       actor,

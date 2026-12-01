@@ -3,6 +3,7 @@ import {
   ID,
   Mutation,
   Parent,
+  Query,
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
@@ -17,6 +18,9 @@ import { Course } from '~/features/courses/course.schema.js';
 import type { Actor } from '~/features/auth/actor.js';
 import { Enrollment } from './enrollment.schema.js';
 import { EnrollmentsService } from './enrollments.service.js';
+import { EnrollmentConnection } from './enrollments.pages.js';
+import { PageArgs } from '~/platform/graphql/pagination/page.args.js';
+import { ConnectionOf } from '~/platform/graphql/pagination/connection.js';
 
 @Resolver(() => Enrollment)
 export class EnrollmentsResolver {
@@ -33,6 +37,14 @@ export class EnrollmentsResolver {
     @CurrentUser() actor: Actor,
   ): Promise<Enrollment> {
     return this.enrollments.enroll(courseId, actor);
+  }
+
+  @Query(() => EnrollmentConnection)
+  myEnrollments(
+    @Args() args: PageArgs,
+    @CurrentUser() actor: Actor,
+  ): Promise<ConnectionOf<Enrollment>> {
+    return this.enrollments.listMine(args, actor);
   }
 
   @Roles(Role.LEARNER)

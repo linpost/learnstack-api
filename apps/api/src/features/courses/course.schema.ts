@@ -41,7 +41,8 @@ export class Course {
 }
 
 export const CourseSchema = SchemaFactory.createForClass(Course);
-CourseSchema.index({ orgId: 1, status: 1, createdAt: -1 });
+CourseSchema.index({ orgId: 1, status: 1, createdAt: -1, _id: -1 });
+CourseSchema.index({ orgId: 1, createdAt: -1, _id: -1 });
 
 export type NewCourse = Pick<Course, 'title' | 'description' | 'authorId'>;
 export type CourseChanges = Partial<Pick<Course, 'title' | 'description'>>;

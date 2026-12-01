@@ -11,6 +11,14 @@ import {
   NotFoundError,
 } from '~/platform/errors/domain-errors.js';
 import { UpdateCourseInput } from './update-course.input.js';
+import { CoursesArgs } from './courses.pages.js';
+import {
+  ConnectionOf,
+  emptyConnection,
+  pageRequest,
+} from '~/platform/graphql/pagination/connection.js';
+import { Role } from '~/features/users/role.js';
+import { CourseStatus } from './course-status.js';
 
 @Injectable()
 export class CoursesService {
@@ -30,6 +38,15 @@ export class CoursesService {
       throw new NotFoundError('Course not found');
     }
     return course;
+  }
+
+  list(args: CoursesArgs, actor: Actor): Promise<ConnectionOf<Course>> {
+    const page = pageRequest(args);
+    if (actor.role !== Role.LEARNER)
+      return this.courses.findPage(args.status, page);
+    if (args.status === CourseStatus.DRAFT)
+      return Promise.resolve(emptyConnection());
+    return this.courses.findPage(CourseStatus.PUBLISHED, page);
   }
 
   async update(

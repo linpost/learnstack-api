@@ -38,3 +38,4 @@ export class Enrollment {
 export const EnrollmentSchema = SchemaFactory.createForClass(Enrollment);
 EnrollmentSchema.index({ orgId: 1, userId: 1, courseId: 1 }, { unique: true });
 EnrollmentSchema.index({ orgId: 1, courseId: 1 });
+EnrollmentSchema.index({ orgId: 1, userId: 1, enrolledAt: -1, _id: -1 });

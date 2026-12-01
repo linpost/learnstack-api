@@ -9,6 +9,11 @@ import { Course } from '~/features/courses/course.schema.js';
 import { Enrollment } from './enrollment.schema.js';
 import { EnrollmentsRepository } from './enrollments.repository.js';
 import { CourseStats } from './course-stats.model.js';
+import {
+  ConnectionOf,
+  pageRequest,
+} from '~/platform/graphql/pagination/connection.js';
+import { PageArgs } from '~/platform/graphql/pagination/page.args.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -42,6 +47,10 @@ export class EnrollmentsService {
       );
     }
     return enrollment;
+  }
+
+  listMine(args: PageArgs, actor: Actor): Promise<ConnectionOf<Enrollment>> {
+    return this.enrollments.findPageForUser(actor.userId, pageRequest(args));
   }
 
   findMine(courseId: Types.ObjectId, actor: Actor): Promise<Enrollment | null> {

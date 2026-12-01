@@ -20,6 +20,16 @@ type Course {
   title: String!
 }
 
+type CourseConnection {
+  edges: [CourseEdge!]!
+  pageInfo: PageInfo!
+}
+
+type CourseEdge {
+  cursor: String!
+  node: Course!
+}
+
 type CourseStats {
   """Average fraction of lessons completed, from 0 to 1"""
   completionRate: Float!
@@ -54,6 +64,16 @@ type Enrollment {
   enrolledAt: DateTime!
   id: ID!
   lastActivityAt: DateTime!
+}
+
+type EnrollmentConnection {
+  edges: [EnrollmentEdge!]!
+  pageInfo: PageInfo!
+}
+
+type EnrollmentEdge {
+  cursor: String!
+  node: Enrollment!
 }
 
 type Lesson {
@@ -99,6 +119,11 @@ type Organization {
   slug: String!
 }
 
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
 enum Plan {
   FREE
   PRO
@@ -106,8 +131,10 @@ enum Plan {
 
 type Query {
   course(id: ID!): Course
+  courses(after: String, first: Int, status: CourseStatus): CourseConnection!
   lesson(id: ID!): Lesson
   me: User!
+  myEnrollments(after: String, first: Int): EnrollmentConnection!
 }
 
 input ReorderLessonsInput {
