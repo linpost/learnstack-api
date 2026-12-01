@@ -82,7 +82,7 @@ describe('tutor stream', () => {
   let draftLesson: string;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({ TUTOR_RATE_LIMIT_PER_MINUTE: 1000 });
     a = await createTenant(app);
     b = await createTenant(app);
     published = await createCourse(a, [CLOSURES, SCOPE_CHAINS], {
@@ -568,6 +568,57 @@ describe('tutor stream', () => {
       expect(conversation(stream.mock.calls[1]?.[0] ?? [])).toEqual([
         'user: Next question',
       ]);
+    });
+  });
+
+  describe('rate limit', () => {
+    const LIMIT = 2;
+    let limited: INestApplication<App>;
+
+    beforeAll(async () => {
+      limited = await createTestApp({ TUTOR_RATE_LIMIT_PER_MINUTE: LIMIT });
+    });
+
+    afterAll(async () => {
+      await limited.close();
+    });
+
+    const askLimited = (token: string): Promise<SseResponse> =>
+      getSse(limited, `/lessons/${publishedLesson}/tutor?q=Hi`, token);
+
+    it(`answers question ${LIMIT + 1} within a minute with 429 RATE_LIMITED`, async () => {
+      const { token } = a.learner;
+      for (let n = 0; n < LIMIT; n += 1) {
+        expect((await askLimited(token)).status).toBe(200);
+      }
+
+      const res = await askLimited(token);
+
+      expect(res.status).toBe(429);
+      expect(res.body).toEqual({
+        statusCode: 429,
+        code: 'RATE_LIMITED',
+        message: expect.any(String),
+      });
+      expect(res.events).toEqual([]);
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+    });
+
+    it('counts each user separately', async () => {
+      const res = await askLimited(a.otherLearner.token);
+
+      expect(res.status).toBe(200);
+    });
+
+    it('leaves GraphQL alone', async () => {
+      const res = await gqlAs(
+        limited,
+        a.learner.token,
+        '{ courses(first: 1) { edges { node { id } } } }',
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.errors).toBeUndefined();
     });
   });
 });

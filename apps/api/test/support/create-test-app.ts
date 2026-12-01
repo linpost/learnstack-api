@@ -1,12 +1,37 @@
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '~/app.module.js';
+import { AppConfig } from '~/platform/config/app-config.js';
+import type { Env } from '~/platform/config/env.schema.js';
 
-export async function createTestApp(): Promise<INestApplication<App>> {
+class TestAppConfig extends AppConfig {
+  constructor(
+    config: ConfigService<Env, true>,
+    private readonly overrides: Partial<Env>,
+  ) {
+    super(config);
+  }
+
+  override get<K extends keyof Env>(key: K): Env[K] {
+    return this.overrides[key] ?? super.get(key);
+  }
+}
+
+export async function createTestApp(
+  overrides: Partial<Env> = {},
+): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-  }).compile();
+  })
+    .overrideProvider(AppConfig)
+    .useFactory({
+      factory: (config: ConfigService<Env, true>) =>
+        new TestAppConfig(config, overrides),
+      inject: [ConfigService],
+    })
+    .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   await app.init();
   return app;

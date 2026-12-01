@@ -5,6 +5,7 @@ import {
   Query,
   Sse,
   SseSignal,
+  UseGuards,
   type MessageEvent,
 } from '@nestjs/common';
 import type { Observable } from 'rxjs';
@@ -15,8 +16,10 @@ import { ParseObjectIdPipe } from '~/platform/validation/parse-object-id.pipe.js
 import { AskTutorQuery } from './ask-tutor.query.js';
 import { toMessageEvents } from './tutor-events.js';
 import { TutorService } from './tutor.service.js';
+import { TutorThrottlerGuard } from './tutor-throttler.guard.js';
 
 @Controller('lessons')
+@UseGuards(TutorThrottlerGuard)
 export class TutorController {
   private readonly logger = new Logger(TutorController.name);
 

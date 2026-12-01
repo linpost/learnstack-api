@@ -16,6 +16,7 @@ describe('envSchema', () => {
       JWT_TTL_SECONDS: 3600,
       LLM_PROVIDER: 'mock',
       LLM_MOCK_TOKEN_DELAY_MS: 0,
+      TUTOR_RATE_LIMIT_PER_MINUTE: 10,
     });
   });
 
@@ -48,6 +49,9 @@ describe('envSchema', () => {
     {
       LLM_PROVIDER: 'openai-compatible',
       LLM_BASE_URL: 'https://llm.example.com/v1',
+    },
+    {
+      TUTOR_RATE_LIMIT_PER_MINUTE: '0',
     },
   ])('rejects %o', raw => {
     expect(envSchema.safeParse(withSecret(raw)).success).toBe(false);

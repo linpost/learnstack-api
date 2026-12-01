@@ -13,6 +13,7 @@ export interface SseResponse {
   contentType: string | undefined;
   events: SseEvent[];
   body: unknown;
+  headers: Record<string, string | undefined>;
 }
 
 export async function getSse(
@@ -39,6 +40,7 @@ export async function getSse(
     contentType,
     events: isStream ? parseEvents(text) : [],
     body: isStream ? undefined : (JSON.parse(text) as unknown),
+    headers: res.headers as Record<string, string | undefined>,
   };
 }
 

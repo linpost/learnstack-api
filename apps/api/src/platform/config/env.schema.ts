@@ -22,6 +22,7 @@ export const envSchema = z
     LLM_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
     LLM_MODEL: z.string().min(1).optional(),
     LLM_API_KEY: z.string().min(1).optional(),
+    TUTOR_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   })
   .refine(
     env =>
