@@ -1,10 +1,7 @@
 import mongoose, { Schema, Types, type Connection, type Model } from 'mongoose';
 import { inject } from 'vitest';
-import {
-  MissingTenantContextError,
-  TenantContext,
-} from '~/platform/tenancy/tenant-context.js';
-import { tenantScopePlugin } from '~/platform/tenancy/tenant-scope.plugin.js';
+import { MissingTenantContextError, TenantContext } from './tenant-context.js';
+import { tenantScopePlugin } from './tenant-scope.plugin.js';
 
 interface Course {
   orgId: Types.ObjectId;

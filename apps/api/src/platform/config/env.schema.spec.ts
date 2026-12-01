@@ -1,4 +1,4 @@
-import { envSchema } from '~/platform/config/env.schema.js';
+import { envSchema } from './env.schema.js';
 
 const SECRET = 'x'.repeat(32);
 function withSecret(raw: Record<string, unknown>): Record<string, unknown> {
