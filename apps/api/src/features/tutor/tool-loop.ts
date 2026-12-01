@@ -10,6 +10,19 @@ import type { TutorEvent } from './tutor-event.js';
 
 export const MAX_MODEL_CALLS = 3;
 
+export interface ToolCallSummary {
+  name: string;
+  arguments: unknown;
+  ok: boolean;
+  error?: string;
+}
+
+export interface ToolLoopResult {
+  answer: string;
+  toolCalls: ToolCallSummary[];
+  usage: TokenUsage;
+}
+
 interface ModelTurn {
   text: string;
   toolCalls: LlmToolCall[];
@@ -21,13 +34,18 @@ export async function* runToolLoop(
   tools: ToolRunner,
   messages: readonly LlmMessage[],
   signal: AbortSignal,
-): AsyncGenerator<TutorEvent> {
+): AsyncGenerator<TutorEvent, ToolLoopResult> {
   const history = [...messages];
-  const usage = noUsage();
+  const result: ToolLoopResult = {
+    answer: '',
+    toolCalls: [],
+    usage: noUsage(),
+  };
   for (let call = 1; call <= MAX_MODEL_CALLS; call += 1) {
     const offered = call < MAX_MODEL_CALLS ? tools.definitions : [];
     const turn = yield* modelTurn(llm, history, offered, signal);
-    addUsage(usage, turn.usage);
+    result.answer += turn.text;
+    addUsage(result.usage, turn.usage);
     if (turn.toolCalls.length === 0) break;
     history.push({
       role: 'assistant',
@@ -36,6 +54,7 @@ export async function* runToolLoop(
     });
     for (const toolCall of turn.toolCalls) {
       const outcome = await tools.run(toolCall);
+      result.toolCalls.push(summarize(toolCall, outcome));
       yield toolResult(toolCall, outcome);
       history.push({
         role: 'tool',
@@ -44,7 +63,7 @@ export async function* runToolLoop(
       });
     }
   }
-  yield { type: 'done', usage };
+  return result;
 }
 
 async function* modelTurn(
@@ -74,6 +93,13 @@ function toolResult(call: LlmToolCall, outcome: ToolOutcome): TutorEvent {
   return outcome.ok
     ? { type: 'tool_result', id, name, ok: true }
     : { type: 'tool_result', id, name, ok: false, error: outcome.error };
+}
+
+function summarize(call: LlmToolCall, outcome: ToolOutcome): ToolCallSummary {
+  const { name, arguments: args } = call;
+  return outcome.ok
+    ? { name, arguments: args, ok: true }
+    : { name, arguments: args, ok: false, error: outcome.error };
 }
 
 function noUsage(): TokenUsage {

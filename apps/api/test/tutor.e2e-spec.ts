@@ -9,9 +9,10 @@ import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { App } from 'supertest/types.js';
 import { MAX_QUESTION_LENGTH } from '~/features/tutor/ask-tutor.query.js';
+import { HISTORY_MESSAGES } from '~/features/tutor/tutor.service.js';
 import { LlmProvider } from '~/platform/llm/llm-provider.js';
 import { LlmProviderError } from '~/platform/llm/llm-provider.error.js';
-import type { LlmStreamEvent } from '~/platform/llm/llm.types.js';
+import type { LlmMessage, LlmStreamEvent } from '~/platform/llm/llm.types.js';
 import { createTestApp } from './support/create-test-app.js';
 import { gqlAs } from './support/gql.js';
 import { getSse, type SseResponse } from './support/sse.js';
@@ -179,6 +180,7 @@ describe('tutor stream', () => {
       id: String(res.events.length),
       event: 'done',
       data: {
+        sessionId: expect.stringMatching(/^[0-9a-f]{24}$/),
         usage: {
           inputTokens: expect.any(Number),
           outputTokens: expect.any(Number),
@@ -496,6 +498,76 @@ describe('tutor stream', () => {
       const run = await callTool('drop_database', {});
 
       expect(run.result.error).toBe('UNKNOWN_TOOL');
+    });
+  });
+
+  describe('sessions', () => {
+    const lesson = (): string => published.lessonIds[1] ?? '';
+
+    const sessionIdOf = (res: SseResponse): string =>
+      (res.events.at(-1)?.data as { sessionId: string }).sessionId;
+
+    const conversation = (messages: LlmMessage[]): string[] =>
+      messages
+        .filter(
+          message => message.role === 'user' || message.role === 'assistant',
+        )
+        .map(message => `${message.role}: ${message.content}`);
+
+    it('continues the same session and sends the earlier exchange as history', async () => {
+      const { token } = a.otherInstructor;
+      const first = await ask(lesson(), 'First question', token);
+
+      const stream = vi.spyOn(app.get(LlmProvider), 'stream');
+      const second = await ask(lesson(), 'Second question', token);
+
+      expect(sessionIdOf(second)).toBe(sessionIdOf(first));
+      expect(conversation(stream.mock.calls[0]?.[0] ?? [])).toEqual([
+        'user: First question',
+        `assistant: ${answerText(first)}`,
+        'user: Second question',
+      ]);
+    });
+
+    it('keeps a separate session per user', async () => {
+      const mine = await ask(lesson(), 'Mine', a.admin.token);
+
+      const stream = vi.spyOn(app.get(LlmProvider), 'stream');
+      const theirs = await ask(lesson(), 'Theirs', a.otherLearner.token);
+
+      expect(sessionIdOf(theirs)).not.toBe(sessionIdOf(mine));
+      expect(conversation(stream.mock.calls[0]?.[0] ?? [])).toEqual([
+        'user: Theirs',
+      ]);
+    });
+
+    it(`sends at most ${HISTORY_MESSAGES} earlier messages`, async () => {
+      const { token } = a.instructor;
+      for (const q of ['Q1', 'Q2', 'Q3', 'Q4']) await ask(lesson(), q, token);
+
+      const stream = vi.spyOn(app.get(LlmProvider), 'stream');
+      await ask(lesson(), 'Q5', token);
+
+      const sent = conversation(stream.mock.calls[0]?.[0] ?? []);
+      expect(sent).toHaveLength(HISTORY_MESSAGES + 1);
+      expect(sent[0]).toBe('user: Q2');
+      expect(sent.at(-1)).toBe('user: Q5');
+    });
+
+    it('does not save an exchange that failed', async () => {
+      const { token } = a.learner;
+      const stream = vi.spyOn(app.get(LlmProvider), 'stream');
+      stream.mockImplementationOnce(() => {
+        throw new LlmProviderError('mock', 503, 'down');
+      });
+      const failed = await ask(lesson(), 'Lost question', token);
+      expect(failed.events.at(-1)?.event).toBe('error');
+
+      await ask(lesson(), 'Next question', token);
+
+      expect(conversation(stream.mock.calls[1]?.[0] ?? [])).toEqual([
+        'user: Next question',
+      ]);
     });
   });
 });

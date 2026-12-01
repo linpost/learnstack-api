@@ -24,7 +24,11 @@ describe('toMessageEvents', () => {
     const result = await collect(
       events([
         { type: 'token', text: 'Hi' },
-        { type: 'done', usage: { inputTokens: 1, outputTokens: 1 } },
+        {
+          type: 'done',
+          usage: { inputTokens: 1, outputTokens: 1 },
+          sessionId: 'session-1',
+        },
       ]),
     );
 
@@ -33,7 +37,10 @@ describe('toMessageEvents', () => {
       {
         id: '2',
         type: 'done',
-        data: { usage: { inputTokens: 1, outputTokens: 1 } },
+        data: {
+          sessionId: 'session-1',
+          usage: { inputTokens: 1, outputTokens: 1 },
+        },
       },
     ]);
   });

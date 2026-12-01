@@ -12,5 +12,5 @@ export type TutorEvent =
       ok: boolean;
       error?: string;
     }
-  | { type: 'done'; usage: TokenUsage }
+  | { type: 'done'; sessionId: string; usage: TokenUsage }
   | { type: 'error'; code: TutorErrorCode; message: string };

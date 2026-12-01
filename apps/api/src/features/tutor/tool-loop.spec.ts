@@ -7,7 +7,11 @@ import type {
   LlmToolCall,
   StructuredResult,
 } from '~/platform/llm/llm.types.js';
-import { MAX_MODEL_CALLS, runToolLoop } from './tool-loop.js';
+import {
+  MAX_MODEL_CALLS,
+  runToolLoop,
+  type ToolLoopResult,
+} from './tool-loop.js';
 import type { ToolOutcome, ToolRunner } from './tools/toolbox.js';
 import type { TutorEvent } from './tutor-event.js';
 
@@ -78,33 +82,38 @@ const answerTurn = (...words: string[]): Turn => [
   },
 ];
 
-async function collect(
+async function run(
   llm: LlmProvider,
   tools: ToolRunner,
-): Promise<TutorEvent[]> {
+): Promise<{ events: TutorEvent[]; result: ToolLoopResult }> {
   const messages: LlmMessage[] = [
     { role: 'system', content: 'You are a tutor' },
     { role: 'user', content: 'Explain closures' },
   ];
+  const loop = runToolLoop(llm, tools, messages, new AbortController().signal);
   const events: TutorEvent[] = [];
-  for await (const event of runToolLoop(
-    llm,
-    tools,
-    messages,
-    new AbortController().signal,
-  )) {
-    events.push(event);
+  for (;;) {
+    const next = await loop.next();
+    if (next.done) return { events, result: next.value };
+    events.push(next.value);
   }
-  return events;
 }
 
 describe('runToolLoop', () => {
   it('answers directly when the model calls no tool', async () => {
     const llm = new ScriptedLlm([answerTurn('Hi', ' there')]);
 
-    const events = await collect(llm, runner({ ok: true, content: '{}' }));
+    const { events, result } = await run(
+      llm,
+      runner({ ok: true, content: '{}' }),
+    );
 
-    expect(events.map(event => event.type)).toEqual(['token', 'token', 'done']);
+    expect(events.map(event => event.type)).toEqual(['token', 'token']);
+    expect(result).toEqual({
+      answer: 'Hi there',
+      toolCalls: [],
+      usage: { inputTokens: 20, outputTokens: 2 },
+    });
     expect(llm.calls).toHaveLength(1);
   });
 
@@ -115,7 +124,7 @@ describe('runToolLoop', () => {
     ]);
     const tools = runner({ ok: true, content: '{"title":"Closures"}' });
 
-    const events = await collect(llm, tools);
+    const { events, result } = await run(llm, tools);
 
     expect(events).toEqual([
       { type: 'tool_call', ...call('call-1') },
@@ -127,8 +136,12 @@ describe('runToolLoop', () => {
       },
       { type: 'token', text: 'A' },
       { type: 'token', text: ' closure' },
-      { type: 'done', usage: { inputTokens: 30, outputTokens: 3 } },
     ]);
+    expect(result).toEqual({
+      answer: 'A closure',
+      toolCalls: [{ name: 'get_lesson_content', arguments: {}, ok: true }],
+      usage: { inputTokens: 30, outputTokens: 3 },
+    });
     expect(tools.ran).toEqual([call('call-1')]);
     expect(llm.calls[1]?.messages.slice(-2)).toEqual([
       { role: 'assistant', content: '', toolCalls: [call('call-1')] },
@@ -140,7 +153,7 @@ describe('runToolLoop', () => {
     const content = '{"error":"NOT_FOUND","message":"Lesson not found"}';
     const llm = new ScriptedLlm([toolTurn('call-1'), answerTurn('Sorry')]);
 
-    const events = await collect(
+    const { events, result } = await run(
       llm,
       runner({ ok: false, error: 'NOT_FOUND', content }),
     );
@@ -157,7 +170,15 @@ describe('runToolLoop', () => {
       toolCallId: 'call-1',
       content,
     });
-    expect(events.at(-1)?.type).toBe('done');
+    expect(result.toolCalls).toEqual([
+      {
+        name: 'get_lesson_content',
+        arguments: {},
+        ok: false,
+        error: 'NOT_FOUND',
+      },
+    ]);
+    expect(result.answer).toBe('Sorry');
   });
 
   it(`stops after ${MAX_MODEL_CALLS} model calls and offers no tools to the last one`, async () => {
@@ -169,7 +190,7 @@ describe('runToolLoop', () => {
     ]);
     const tools = runner({ ok: true, content: '{}' });
 
-    const events = await collect(llm, tools);
+    const { events } = await run(llm, tools);
 
     expect(llm.calls.map(({ tools: offered }) => offered.length)).toEqual([
       1, 1, 0,
@@ -180,22 +201,19 @@ describe('runToolLoop', () => {
       'tool_result',
       'tool_call',
       'tool_result',
-      'done',
     ]);
   });
 
-  it('totals token usage over every model call', async () => {
+  it('totals token usage and answer text over every model call', async () => {
     const llm = new ScriptedLlm([
-      toolTurn('call-1'),
+      [{ type: 'token', text: 'Let me check. ' }, ...toolTurn('call-1')],
       toolTurn('call-2'),
       answerTurn('Done'),
     ]);
 
-    const events = await collect(llm, runner({ ok: true, content: '{}' }));
+    const { result } = await run(llm, runner({ ok: true, content: '{}' }));
 
-    expect(events.at(-1)).toEqual({
-      type: 'done',
-      usage: { inputTokens: 40, outputTokens: 3 },
-    });
+    expect(result.usage).toEqual({ inputTokens: 40, outputTokens: 3 });
+    expect(result.answer).toBe('Let me check. Done');
   });
 });
