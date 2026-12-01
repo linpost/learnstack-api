@@ -21,20 +21,21 @@ export class GraphqlOperationLoggingPlugin implements ApolloServerPlugin {
     const startedAt = performance.now();
     const { logger, exposeQueryCount } = this;
     return Promise.resolve({
-      willSendResponse({ operationName, operation, errors, response }) {
+      willSendResponse({ operationName, operation, response }) {
         const dbQueries = QueryCounter.current();
+        const result =
+          response.body.kind === 'single' ? response.body.singleResult : null;
         logger.log(
           {
             operationName: operationName ?? null,
             operationType: operation?.operation ?? null,
             durationMs: Math.round(performance.now() - startedAt),
             dbQueries,
-            errorCount: errors?.length,
+            errorCodes: result?.errors?.map(error => error.extensions?.code),
           },
           'graphql operation',
         );
-        if (exposeQueryCount && response.body.kind === 'single') {
-          const result = response.body.singleResult;
+        if (exposeQueryCount && result) {
           result.extensions = { ...result.extensions, dbQueries };
         }
         return Promise.resolve();
