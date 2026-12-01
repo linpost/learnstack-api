@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>learnstack · AI tutor demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f7f5;
+        --panel: #ffffff;
+        --text: #1d1d1b;
+        --muted: #6b6b66;
+        --border: #deded9;
+        --accent: #2f5bd3;
+        --ok: #1f7a4d;
+        --fail: #b3261e;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161615;
+          --panel: #1f1f1d;
+          --text: #ececea;
+          --muted: #a0a09a;
+          --border: #34342f;
+          --accent: #8aa8ff;
+          --ok: #6fcf97;
+          --fail: #ff8a80;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header,
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 1rem 1.25rem;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      h1 {
+        font-size: 1.15rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 0 0 0.75rem;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(200px, 1fr) 2fr;
+        gap: 1rem;
+      }
+      @media (max-width: 720px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      form {
+        display: grid;
+        gap: 0.75rem;
+      }
+      #login-form {
+        max-width: 360px;
+      }
+      label {
+        display: grid;
+        gap: 0.25rem;
+        font-size: 0.875rem;
+      }
+      input,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      input,
+      textarea {
+        padding: 0.5rem 0.625rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+      }
+      textarea {
+        resize: vertical;
+        min-height: 4.5rem;
+      }
+      button {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--panel);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .course {
+        margin-bottom: 0.75rem;
+      }
+      .course ul {
+        list-style: none;
+        margin: 0.25rem 0 0;
+        padding: 0;
+      }
+      .lesson {
+        width: 100%;
+        text-align: left;
+        border-color: transparent;
+        background: transparent;
+        color: var(--text);
+        padding: 0.3rem 0.5rem;
+      }
+      .lesson[aria-current='true'] {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .badge {
+        font-size: 0.75rem;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0 0.4rem;
+        margin-left: 0.25rem;
+      }
+      #chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin: 0.75rem 0 0;
+      }
+      .chip {
+        font-size: 0.8rem;
+        font-family: ui-monospace, monospace;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.1rem 0.6rem;
+      }
+      .chip.ok {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+      .chip.failed {
+        border-color: var(--fail);
+        color: var(--fail);
+      }
+      #answer {
+        white-space: pre-wrap;
+        min-height: 3rem;
+        margin: 0.75rem 0 0;
+      }
+      #status.error {
+        color: var(--fail);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>learnstack · AI tutor demo</h1>
+      <span id="whoami" class="muted" hidden>
+        <span id="whoami-text"></span>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+      </span>
+    </header>
+
+    <main>
+      <section id="login" class="panel">
+        <h2>Sign in</h2>
+        <form id="login-form">
+          <label>
+            Organization slug
+            <input name="orgSlug" autocomplete="organization" required />
+          </label>
+          <label>
+            Email
+            <input name="email" type="email" autocomplete="username" required />
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+          <div class="actions"><button type="submit">Sign in</button></div>
+          <p id="login-error" class="muted" role="alert"></p>
+        </form>
+      </section>
+
+      <div id="app" class="layout" hidden>
+        <section class="panel">
+          <h2>Lessons</h2>
+          <div id="courses"></div>
+        </section>
+
+        <section class="panel">
+          <h2 id="lesson-title">Pick a lesson</h2>
+          <form id="ask-form">
+            <label>
+              Your question
+              <textarea
+                name="q"
+                maxlength="1000"
+                required
+                placeholder="What is a closure?"
+              ></textarea>
+            </label>
+            <div class="actions">
+              <button id="ask" type="submit" disabled>Ask the tutor</button>
+              <button id="stop" class="secondary" type="button" disabled>
+                Stop
+              </button>
+            </div>
+          </form>
+          <p class="muted">
+            With the mock provider, steer the tool call with
+            <code>/tool search_course_lessons {"query":"scope"}</code>.
+          </p>
+          <div id="chips" aria-live="polite"></div>
+          <p id="answer" aria-live="polite"></p>
+          <p id="status" class="muted" role="status"></p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      'use strict';
+
+      const STORAGE_KEY = 'learnstack.demo.session';
+
+      const LOGIN = `mutation Login($input: LoginInput!) {
+        login(input: $input) {
+          accessToken
+          user { name role }
+          organization { name }
+        }
+      }`;
+      const ME = '{ me { id } }';
+      const COURSES = `{
+        courses(first: 10) {
+          edges { node { id title status lessons { id title } } }
+        }
+      }`;
+
+      const $ = id => document.getElementById(id);
+      let session = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
+      let selectedLesson = null;
+      let running = null;
+
+      async function graphql(query, variables) {
+        const headers = { 'content-type': 'application/json' };
+        if (session) headers.authorization = `Bearer ${session.token}`;
+        const res = await fetch('/graphql', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ query, variables }),
+        });
+        const body = await res.json();
+        if (body.errors?.length) throw new Error(body.errors[0].message);
+        return body.data;
+      }
+
+      async function signIn(event) {
+        event.preventDefault();
+        $('login-error').textContent = '';
+        const input = Object.fromEntries(new FormData(event.target));
+        try {
+          const { login } = await graphql(LOGIN, { input });
+          session = {
+            token: login.accessToken,
+            label: `${login.user.name} · ${login.user.role.toLowerCase()} · ${login.organization.name}`,
+          };
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+          await showApp();
+        } catch (error) {
+          $('login-error').textContent = error.message;
+        }
+      }
+
+      function signOut() {
+        running?.abort();
+        session = null;
+        selectedLesson = null;
+        sessionStorage.removeItem(STORAGE_KEY);
+        $('app').hidden = true;
+        $('whoami').hidden = true;
+        $('login').hidden = false;
+      }
+
+      async function showApp() {
+        $('login').hidden = true;
+        $('app').hidden = false;
+        $('whoami').hidden = false;
+        $('whoami-text').textContent = session.label;
+        const { courses } = await graphql(COURSES);
+        renderCourses(courses.edges.map(edge => edge.node));
+      }
+
+      function renderCourses(courses) {
+        const container = $('courses');
+        container.replaceChildren();
+        if (courses.length === 0) {
+          container.textContent = 'No courses yet.';
+          return;
+        }
+        for (const course of courses) {
+          const block = document.createElement('div');
+          block.className = 'course';
+          const title = document.createElement('strong');
+          title.textContent = course.title;
+          block.append(title);
+          if (course.status === 'DRAFT') {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = 'draft';
+            block.append(badge);
+          }
+          const list = document.createElement('ul');
+          for (const lesson of course.lessons) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'lesson';
+            button.textContent = lesson.title;
+            button.addEventListener('click', () =>
+              selectLesson(lesson, button),
+            );
+            const item = document.createElement('li');
+            item.append(button);
+            list.append(item);
+          }
+          block.append(list);
+          container.append(block);
+        }
+      }
+
+      function selectLesson(lesson, button) {
+        selectedLesson = lesson;
+        for (const other of document.querySelectorAll('.lesson')) {
+          other.setAttribute('aria-current', String(other === button));
+        }
+        $('lesson-title').textContent = lesson.title;
+        $('ask').disabled = running !== null;
+      }
+
+      async function ask(event) {
+        event.preventDefault();
+        const question = new FormData(event.target).get('q');
+        if (!selectedLesson || !question.trim()) return;
+        resetOutput();
+        running = new AbortController();
+        setRunning(true);
+        try {
+          const res = await fetch(
+            `/lessons/${selectedLesson.id}/tutor?q=${encodeURIComponent(question)}`,
+            {
+              headers: {
+                authorization: `Bearer ${session.token}`,
+                accept: 'text/event-stream',
+              },
+              signal: running.signal,
+            },
+          );
+          if (!res.ok) return await failedRequest(res);
+          for await (const event of readEvents(res.body)) showEvent(event);
+        } catch (error) {
+          if (error.name === 'AbortError') setStatus('Stopped.');
+          else setStatus(error.message, true);
+        } finally {
+          running = null;
+          setRunning(false);
+        }
+      }
+
+      async function failedRequest(res) {
+        if (res.status === 401) return signOut();
+        const body = await res.json().catch(() => ({}));
+        setStatus(body.message ?? `Request failed (${res.status})`, true);
+      }
+
+      async function* readEvents(stream) {
+        const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf('\n\n')) >= 0) {
+            const event = parseEvent(buffer.slice(0, end));
+            buffer = buffer.slice(end + 2);
+            if (event) yield event;
+          }
+        }
+      }
+
+      function parseEvent(block) {
+        let type = 'message';
+        const data = [];
+        for (const line of block.split('\n')) {
+          if (line.startsWith(':')) continue;
+          const colon = line.indexOf(':');
+          const field = colon < 0 ? line : line.slice(0, colon);
+          const value =
+            colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
+          if (field === 'event') type = value;
+          if (field === 'data') data.push(value);
+        }
+        return data.length > 0
+          ? { type, data: JSON.parse(data.join('\n')) }
+          : null;
+      }
+
+      function showEvent({ type, data }) {
+        if (type === 'token') $('answer').append(data.text);
+        if (type === 'tool_call') addChip(data);
+        if (type === 'tool_result') settleChip(data);
+        if (type === 'done') {
+          setStatus(
+            `${data.usage.inputTokens} input · ${data.usage.outputTokens} output tokens · session ${data.sessionId}`,
+          );
+        }
+        if (type === 'error') setStatus(`${data.message} (${data.code})`, true);
+      }
+
+      function addChip(call) {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.dataset.callId = call.id;
+        chip.textContent = `${call.name} ${JSON.stringify(call.arguments)}`;
+        $('chips').append(chip);
+      }
+
+      function settleChip(result) {
+        const chip = [...$('chips').children].find(
+          element => element.dataset.callId === result.id,
+        );
+        if (!chip) return;
+        chip.classList.add(result.ok ? 'ok' : 'failed');
+        chip.textContent += result.ok ? ' ✓' : ` ✗ ${result.error}`;
+      }
+
+      function resetOutput() {
+        $('chips').replaceChildren();
+        $('answer').textContent = '';
+        setStatus('');
+      }
+
+      function setRunning(isRunning) {
+        $('ask').disabled = isRunning || !selectedLesson;
+        $('stop').disabled = !isRunning;
+      }
+
+      function setStatus(text, isError = false) {
+        $('status').textContent = text;
+        $('status').classList.toggle('error', isError);
+      }
+
+      $('login-form').addEventListener('submit', signIn);
+      $('sign-out').addEventListener('click', signOut);
+      $('ask-form').addEventListener('submit', ask);
+      $('stop').addEventListener('click', () => running?.abort());
+
+      if (session) {
+        graphql(ME).then(showApp).catch(signOut);
+      }
+    </script>
+  </body>
+</html>
