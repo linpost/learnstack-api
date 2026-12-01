@@ -14,6 +14,8 @@ describe('envSchema', () => {
       MONGODB_URI: 'mongodb://localhost:27017/learnstack?directConnection=true',
       JWT_SECRET: SECRET,
       JWT_TTL_SECONDS: 3600,
+      LLM_PROVIDER: 'mock',
+      LLM_MOCK_TOKEN_DELAY_MS: 0,
     });
   });
 
