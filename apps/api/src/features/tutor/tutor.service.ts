@@ -4,12 +4,15 @@ import type { Actor } from '~/features/auth/actor.js';
 import { CoursesService } from '~/features/courses/courses.service.js';
 import { LessonsService } from '~/features/lessons/lessons.service.js';
 import { LlmProvider } from '~/platform/llm/llm-provider.js';
-import type { LlmMessage, TokenUsage } from '~/platform/llm/llm.types.js';
+import type { LlmMessage } from '~/platform/llm/llm.types.js';
 import { tutorPromptV1 } from '~/platform/llm/prompts/tutor.v1.js';
 import type { TutorEvent } from './tutor-event.js';
+import type { TutorToolContext } from './tools/tutor-tool.js';
+import { runToolLoop } from './tool-loop.js';
+import { TutorTools } from './tools/tutor-tools.js';
 
 export interface TutorConversation {
-  actor: Actor;
+  context: TutorToolContext;
   messages: LlmMessage[];
 }
 
@@ -18,6 +21,7 @@ export class TutorService {
   constructor(
     private readonly lessons: LessonsService,
     private readonly courses: CoursesService,
+    private readonly tools: TutorTools,
     private readonly llm: LlmProvider,
   ) {}
 
@@ -35,7 +39,7 @@ export class TutorService {
       lessonTitle: lesson.title,
     });
     return {
-      actor,
+      context: { actor, lessonId: lesson._id, courseId: course._id },
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: question },
@@ -43,24 +47,15 @@ export class TutorService {
     };
   }
 
-  async *answer(
+  answer(
     conversation: TutorConversation,
     signal: AbortSignal,
   ): AsyncIterable<TutorEvent> {
-    const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
-    for await (const event of this.llm.stream(
+    return runToolLoop(
+      this.llm,
+      this.tools.for(conversation.context),
       conversation.messages,
-      [],
       signal,
-    )) {
-      if (event.type === 'token') yield event;
-      if (event.type === 'done') addUsage(usage, event.usage);
-    }
-    yield { type: 'done', usage };
+    );
   }
-}
-
-function addUsage(total: TokenUsage, more: TokenUsage): void {
-  total.inputTokens += more.inputTokens;
-  total.outputTokens += more.outputTokens;
 }

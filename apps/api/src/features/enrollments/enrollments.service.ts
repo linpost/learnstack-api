@@ -15,6 +15,12 @@ import {
 } from '~/platform/graphql/pagination/connection.js';
 import { PageArgs } from '~/platform/graphql/pagination/page.args.js';
 
+export interface LearnerProgress {
+  enrolled: boolean;
+  completedLessonIds: Types.ObjectId[];
+  totalLessons: number;
+}
+
 @Injectable()
 export class EnrollmentsService {
   constructor(
@@ -47,6 +53,26 @@ export class EnrollmentsService {
       );
     }
     return enrollment;
+  }
+
+  async progressFor(
+    courseId: Types.ObjectId,
+    actor: Actor,
+  ): Promise<LearnerProgress> {
+    const course = await this.courses.findVisible(courseId, actor);
+    const [enrollment] = await this.enrollments.findForUser(
+      [courseId],
+      actor.userId,
+    );
+    const lessonIds = new Set(course.lessonOrder.map(id => id.toHexString()));
+    return {
+      enrolled: enrollment !== undefined,
+      completedLessonIds:
+        enrollment?.completedLessonIds.filter(id =>
+          lessonIds.has(id.toHexString()),
+        ) ?? [],
+      totalLessons: course.lessonOrder.length,
+    };
   }
 
   listMine(args: PageArgs, actor: Actor): Promise<ConnectionOf<Enrollment>> {

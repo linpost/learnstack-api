@@ -35,10 +35,48 @@ const PUBLISH_COURSE = `
   }
 `;
 
+const ENROLL = `
+  mutation Enroll($courseId: ID!) {
+    enroll(courseId: $courseId) { id }
+  }
+`;
+
+const COMPLETE_LESSON = `
+  mutation CompleteLesson($lessonId: ID!) {
+    completeLesson(lessonId: $lessonId) { id }
+  }
+`;
+
+interface LessonSeed {
+  title: string;
+  body: string;
+}
+
+interface SeededCourse {
+  courseId: string;
+  lessonIds: string[];
+}
+
+const CLOSURES: LessonSeed = {
+  title: 'Closures',
+  body: 'A closure keeps access to its outer scope.',
+};
+const SCOPE_CHAINS: LessonSeed = {
+  title: 'Scope chains',
+  body: 'Each function looks up variables through the scope chain.',
+};
+const HOISTING: LessonSeed = {
+  title: 'Hoisting',
+  body: 'Only org B knows that hoisting moves declarations up.',
+};
+
 describe('tutor stream', () => {
   let app: INestApplication<App>;
   let a: TestTenant;
   let b: TestTenant;
+  let published: SeededCourse;
+  let draft: SeededCourse;
+  let otherOrg: SeededCourse;
   let publishedLesson: string;
   let draftLesson: string;
 
@@ -46,8 +84,13 @@ describe('tutor stream', () => {
     app = await createTestApp();
     a = await createTenant(app);
     b = await createTenant(app);
-    publishedLesson = await createLesson(a, { publish: true });
-    draftLesson = await createLesson(a, { publish: false });
+    published = await createCourse(a, [CLOSURES, SCOPE_CHAINS], {
+      publish: true,
+    });
+    draft = await createCourse(a, [CLOSURES], { publish: false });
+    otherOrg = await createCourse(b, [HOISTING], { publish: true });
+    [publishedLesson = ''] = published.lessonIds;
+    [draftLesson = ''] = draft.lessonIds;
   });
 
   afterEach(() => {
@@ -68,32 +111,32 @@ describe('tutor stream', () => {
     return res.body.data as T;
   }
 
-  async function createLesson(
+  async function createCourse(
     tenant: TestTenant,
+    lessons: LessonSeed[],
     { publish }: { publish: boolean },
-  ): Promise<string> {
+  ): Promise<SeededCourse> {
     const { token } = tenant.instructor;
     const { createCourse } = await mutate<{ createCourse: { id: string } }>(
       token,
       CREATE_COURSE,
-      { input: { title: 'Closures 101', description: '' } },
+      { input: { title: 'JavaScript scope', description: '' } },
     );
-    const { createLesson } = await mutate<{ createLesson: { id: string } }>(
-      token,
-      CREATE_LESSON,
-      {
-        input: {
-          courseId: createCourse.id,
-          title: 'Closures',
-          body: 'A closure keeps access to its outer scope.',
-          estimatedMinutes: 5,
+    const lessonIds: string[] = [];
+    for (const lesson of lessons) {
+      const { createLesson } = await mutate<{ createLesson: { id: string } }>(
+        token,
+        CREATE_LESSON,
+        {
+          input: { courseId: createCourse.id, estimatedMinutes: 5, ...lesson },
         },
-      },
-    );
+      );
+      lessonIds.push(createLesson.id);
+    }
     if (publish) {
       await mutate(token, PUBLISH_COURSE, { id: createCourse.id });
     }
-    return createLesson.id;
+    return { courseId: createCourse.id, lessonIds };
   }
 
   const ask = (
@@ -103,7 +146,13 @@ describe('tutor stream', () => {
   ): Promise<SseResponse> =>
     getSse(app, `/lessons/${lessonId}/tutor?q=${encodeURIComponent(q)}`, token);
 
-  it('streams tokens, then done with usage, as numbered SSE events', async () => {
+  const answerText = (res: SseResponse): string =>
+    res.events
+      .filter(event => event.event === 'token')
+      .map(event => (event.data as { text: string }).text)
+      .join('');
+
+  it('streams a tool call, its result, the answer, then done', async () => {
     const res = await ask(
       publishedLesson,
       'What is a closure?',
@@ -112,23 +161,32 @@ describe('tutor stream', () => {
 
     expect(res.status).toBe(200);
     expect(res.contentType).toMatch(/^text\/event-stream/);
-    const types = res.events.map(event => event.event);
-    expect(types.at(-1)).toBe('done');
-    expect(types.slice(0, -1).every(type => type === 'token')).toBe(true);
-    expect(res.events.map(event => event.id)).toEqual(
-      res.events.map((_, index) => String(index + 1)),
+    const [toolCall, toolResult, ...rest] = res.events;
+    expect(toolCall).toEqual({
+      id: '1',
+      event: 'tool_call',
+      data: { id: 'mock-call-1', name: 'get_lesson_content', arguments: {} },
+    });
+    expect(toolResult).toEqual({
+      id: '2',
+      event: 'tool_result',
+      data: { id: 'mock-call-1', name: 'get_lesson_content', ok: true },
+    });
+    expect(rest.slice(0, -1).every(event => event.event === 'token')).toBe(
+      true,
     );
-    const text = res.events
-      .filter(event => event.event === 'token')
-      .map(event => (event.data as { text: string }).text)
-      .join('');
-    expect(text).toMatch(/^This is the mock tutor\./);
-    expect(res.events.at(-1)?.data).toEqual({
-      usage: {
-        inputTokens: expect.any(Number),
-        outputTokens: expect.any(Number),
+    expect(rest.at(-1)).toEqual({
+      id: String(res.events.length),
+      event: 'done',
+      data: {
+        usage: {
+          inputTokens: expect.any(Number),
+          outputTokens: expect.any(Number),
+        },
       },
     });
+    expect(answerText(res)).toMatch(/^Here is what I found:/);
+    expect(answerText(res)).toContain('A closure keeps access');
   });
 
   it('lets staff use the tutor on a draft lesson', async () => {
@@ -286,5 +344,158 @@ describe('tutor stream', () => {
     server.close();
 
     expect(providerSignal?.aborted).toBe(true);
+  });
+
+  describe('tools', () => {
+    interface ToolRun {
+      result: { ok: boolean; error?: string };
+      content: unknown;
+      answer: string;
+    }
+
+    async function callTool(
+      name: string,
+      args: object,
+      token = a.learner.token,
+      lessonId = publishedLesson,
+    ): Promise<ToolRun> {
+      const stream = vi.spyOn(app.get(LlmProvider), 'stream');
+
+      const res = await ask(
+        lessonId,
+        `/tool ${name} ${JSON.stringify(args)}`,
+        token,
+      );
+
+      expect(res.status).toBe(200);
+      const result = res.events.find(event => event.event === 'tool_result');
+      const toolMessage = stream.mock.lastCall?.[0].at(-1);
+      expect(toolMessage?.role).toBe('tool');
+      return {
+        result: result?.data as ToolRun['result'],
+        content: JSON.parse(toolMessage?.content ?? 'null') as unknown,
+        answer: answerText(res),
+      };
+    }
+
+    it('get_lesson_content reads another lesson of the same org', async () => {
+      const run = await callTool('get_lesson_content', {
+        lessonId: published.lessonIds[1],
+      });
+
+      expect(run.result.ok).toBe(true);
+      expect(run.content).toEqual({
+        ...SCOPE_CHAINS,
+        estimatedMinutes: 5,
+        truncated: false,
+      });
+    });
+
+    it("get_lesson_content cannot read another org's lesson", async () => {
+      const run = await callTool('get_lesson_content', {
+        lessonId: otherOrg.lessonIds[0],
+      });
+
+      expect(run.result).toEqual(
+        expect.objectContaining({ ok: false, error: 'NOT_FOUND' }),
+      );
+      expect(JSON.stringify(run.content)).not.toContain('hoisting');
+      expect(run.answer).not.toContain('hoisting');
+    });
+
+    it('ignores an orgId argument from the model', async () => {
+      const run = await callTool('get_lesson_content', {
+        lessonId: otherOrg.lessonIds[0],
+        orgId: b.orgId,
+      });
+
+      expect(run.result.error).toBe('NOT_FOUND');
+    });
+
+    it('get_lesson_content hides a draft lesson from a learner', async () => {
+      const run = await callTool('get_lesson_content', {
+        lessonId: draftLesson,
+      });
+
+      expect(run.result.error).toBe('NOT_FOUND');
+    });
+
+    it("get_learner_progress reports the caller's enrollment", async () => {
+      const { token } = a.otherLearner;
+      await mutate(token, ENROLL, { courseId: published.courseId });
+      await mutate(token, COMPLETE_LESSON, { lessonId: publishedLesson });
+
+      const enrolled = await callTool('get_learner_progress', {}, token);
+      const notEnrolled = await callTool('get_learner_progress', {});
+
+      expect(enrolled.content).toEqual({
+        enrolled: true,
+        completedLessons: 1,
+        totalLessons: 2,
+        completedLessonIds: [publishedLesson],
+      });
+      expect(notEnrolled.content).toMatchObject({
+        enrolled: false,
+        completedLessons: 0,
+      });
+    });
+
+    it("get_learner_progress cannot read another org's course", async () => {
+      const run = await callTool('get_learner_progress', {
+        courseId: otherOrg.courseId,
+      });
+
+      expect(run.result.error).toBe('NOT_FOUND');
+    });
+
+    it('search_course_lessons finds lessons of the current course', async () => {
+      const run = await callTool('search_course_lessons', {
+        query: 'SCOPE CHAIN',
+      });
+
+      expect(run.content).toEqual({
+        results: [
+          {
+            lessonId: published.lessonIds[1],
+            title: SCOPE_CHAINS.title,
+            snippet: SCOPE_CHAINS.body,
+          },
+        ],
+      });
+    });
+
+    it("search_course_lessons never returns another org's lessons", async () => {
+      const run = await callTool('search_course_lessons', {
+        query: 'hoisting',
+      });
+
+      expect(run.content).toEqual({ results: [] });
+    });
+
+    it('search_course_lessons treats the query as plain text', async () => {
+      const run = await callTool('search_course_lessons', { query: '.*' });
+
+      expect(run.content).toEqual({ results: [] });
+    });
+
+    it.each([
+      ['a blank search', 'search_course_lessons', { query: '  ' }],
+      ['a malformed id', 'get_lesson_content', { lessonId: 'nope' }],
+    ])(
+      'reports %s as BAD_USER_INPUT to the model',
+      async (_label, name, args) => {
+        const run = await callTool(name, args);
+
+        expect(run.result).toEqual(
+          expect.objectContaining({ ok: false, error: 'BAD_USER_INPUT' }),
+        );
+      },
+    );
+
+    it('reports an unknown tool to the model', async () => {
+      const run = await callTool('drop_database', {});
+
+      expect(run.result.error).toBe('UNKNOWN_TOOL');
+    });
   });
 });

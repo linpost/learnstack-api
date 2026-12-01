@@ -3,6 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Lesson, LessonChanges, NewLesson } from './lesson.schema.js';
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 @Injectable()
 export class LessonsRepository {
   constructor(
@@ -22,6 +26,17 @@ export class LessonsRepository {
   findByIds(ids: readonly Types.ObjectId[]): Promise<Lesson[]> {
     return this.lessons
       .find({ _id: { $in: ids } })
+      .lean()
+      .exec();
+  }
+
+  findMatchingInCourse(
+    courseId: Types.ObjectId,
+    text: string,
+  ): Promise<Lesson[]> {
+    const pattern = new RegExp(escapeRegExp(text), 'i');
+    return this.lessons
+      .find({ courseId, $or: [{ title: pattern }, { body: pattern }] })
       .lean()
       .exec();
   }

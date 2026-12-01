@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
-import { Connection, Types } from 'mongoose';
+import { type Connection, Types } from 'mongoose';
 import { LessonsRepository } from './lessons.repository.js';
 import { CoursesService } from '~/features/courses/courses.service.js';
 import { CoursesRepository } from '~/features/courses/courses.repository.js';
@@ -28,6 +28,22 @@ export class LessonsService {
     if (!lesson) throw new NotFoundError('Lesson not found');
     await this.courses.findVisible(lesson.courseId, actor);
     return lesson;
+  }
+
+  async searchInCourse(
+    courseId: Types.ObjectId,
+    text: string,
+    actor: Actor,
+    limit: number,
+  ): Promise<Lesson[]> {
+    const course = await this.courses.findVisible(courseId, actor);
+    const matches = await this.lessons.findMatchingInCourse(courseId, text);
+    const position = new Map(
+      course.lessonOrder.map((id, index) => [id.toHexString(), index]),
+    );
+    const order = (lesson: Lesson): number =>
+      position.get(lesson._id.toHexString()) ?? Number.MAX_SAFE_INTEGER;
+    return matches.sort((a, b) => order(a) - order(b)).slice(0, limit);
   }
 
   async create(input: CreateLessonInput, actor: Actor): Promise<Lesson> {

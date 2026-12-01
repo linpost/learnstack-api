@@ -4,7 +4,7 @@ export type TutorErrorCode = 'RATE_LIMITED' | 'LLM_UNAVAILABLE' | 'INTERNAL';
 
 export type TutorEvent =
   | { type: 'token'; text: string }
-  | { type: 'tool_call'; call: LlmToolCall }
+  | ({ type: 'tool_call' } & LlmToolCall)
   | {
       type: 'tool_result';
       id: string;
