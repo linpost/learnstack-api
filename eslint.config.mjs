@@ -69,6 +69,11 @@ const defaultConfigs = {
       },
     ],
     '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+    '@typescript-eslint/consistent-type-imports': [
+      'error',
+      { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+    ],
+    '@typescript-eslint/no-import-type-side-effects': 'error',
   },
 };
 
