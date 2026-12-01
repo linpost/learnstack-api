@@ -33,6 +33,29 @@ describe('graphql', () => {
     });
   });
 
+  it.each([
+    ['missing', {}],
+    ['incomplete', { input: { orgName: 'Acme' } }],
+  ])(
+    'answers %s variables with 400 BAD_USER_INPUT',
+    async (_label, variables) => {
+      const res = await request(app.getHttpServer())
+        .post('/graphql')
+        .send({
+          query:
+            'mutation SignUp($input: SignUpInput!) { signUp(input: $input) { accessToken } }',
+          variables,
+        })
+        .expect(400);
+      expect(res.body.errors).toEqual([
+        {
+          message: expect.stringContaining('$input'),
+          extensions: { code: 'BAD_USER_INPUT' },
+        },
+      ]);
+    },
+  );
+
   it('blocks simple GET requests as potential CSRF', async () => {
     await request(app.getHttpServer())
       .get('/graphql')
