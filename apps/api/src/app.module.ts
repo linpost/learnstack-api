@@ -26,6 +26,7 @@ import { EnrollmentsModule } from './features/enrollments/enrollments.module.js'
 import { Connection } from 'mongoose';
 import { QueryCounter } from './platform/database/query-counter.js';
 import { queryCountMiddleware } from './platform/database/query-count.middleware.js';
+import { QueryComplexityPlugin } from './platform/graphql/query-complexity.plugin.js';
 
 configureMongoose();
 
@@ -68,6 +69,7 @@ configureMongoose();
       }),
     },
     GraphqlOperationLoggingPlugin,
+    QueryComplexityPlugin,
   ],
 })
 export class AppModule implements NestModule {

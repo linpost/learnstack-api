@@ -18,7 +18,10 @@ import type { Actor } from '~/features/auth/actor.js';
 import { Enrollment } from './enrollment.schema.js';
 import { EnrollmentsService } from './enrollments.service.js';
 import { EnrollmentConnection } from './enrollments.pages.js';
-import { PageArgs } from '~/platform/graphql/pagination/page.args.js';
+import {
+  PageArgs,
+  perPageComplexity,
+} from '~/platform/graphql/pagination/page.args.js';
 import { ConnectionOf } from '~/platform/graphql/pagination/connection.js';
 import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
 import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
@@ -41,7 +44,7 @@ export class EnrollmentsResolver {
     return this.enrollments.enroll(courseId, actor);
   }
 
-  @Query(() => EnrollmentConnection)
+  @Query(() => EnrollmentConnection, { complexity: perPageComplexity })
   myEnrollments(
     @Args() args: PageArgs,
     @CurrentUser() actor: Actor,

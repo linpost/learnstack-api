@@ -5,11 +5,16 @@ import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
 import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
 import { LessonLoaders } from './lesson.loaders.js';
 
+const ESTIMATED_LESSONS_PER_COURSE = 10;
+
 @Resolver(() => Course)
 export class CourseLessonsResolver {
   constructor(private readonly lessonLoaders: LessonLoaders) {}
 
-  @ResolveField(() => [Lesson])
+  @ResolveField(() => [Lesson], {
+    complexity: ({ childComplexity }) =>
+      ESTIMATED_LESSONS_PER_COURSE * childComplexity,
+  })
   async lessons(
     @Parent() course: Course,
     @Loaders() loaders: RequestLoaders,

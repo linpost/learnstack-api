@@ -25,6 +25,7 @@ import { CourseConnection, CoursesArgs } from './courses.pages.js';
 import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
 import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
 import { UserLoaders } from '~/features/users/user.loaders.js';
+import { perPageComplexity } from '~/platform/graphql/pagination/page.args.js';
 
 @Resolver(() => Course)
 export class CoursesResolver {
@@ -41,7 +42,7 @@ export class CoursesResolver {
     return this.coursesService.findVisible(id, actor);
   }
 
-  @Query(() => CourseConnection)
+  @Query(() => CourseConnection, { complexity: perPageComplexity })
   courses(
     @Args() args: CoursesArgs,
     @CurrentUser() actor: Actor,

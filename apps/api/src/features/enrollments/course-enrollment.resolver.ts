@@ -9,6 +9,8 @@ import { EnrollmentLoaders } from './enrollment.loaders.js';
 import { RequestLoaders } from '~/platform/graphql/loaders/request-loaders.js';
 import { Loaders } from '~/platform/graphql/loaders/loaders.decorator.js';
 
+const STATS_COMPLEXITY = 10;
+
 @Resolver(() => Course)
 export class CourseEnrollmentResolver {
   constructor(
@@ -25,7 +27,7 @@ export class CourseEnrollmentResolver {
     return this.enrollmentLoaders.mineByCourse(loaders, actor).load(course._id);
   }
 
-  @ResolveField(() => CourseStats)
+  @ResolveField(() => CourseStats, { complexity: STATS_COMPLEXITY })
   stats(@Parent() course: Course): Promise<CourseStats> {
     return this.enrollments.statsFor(course);
   }
