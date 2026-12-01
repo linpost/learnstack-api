@@ -41,6 +41,14 @@ describe('envSchema', () => {
     { PORT: '-1' },
     { LOG_LEVEL: 'loud' },
     { MONGODB_URI: 'postgres://localhost/db' },
+    { LLM_PROVIDER: 'openai' },
+    { LLM_BASE_URL: 'ftp://llm.example.com' },
+    { LLM_PROVIDER: 'openai-compatible' },
+    { LLM_PROVIDER: 'openai-compatible', LLM_MODEL: 'some-model' },
+    {
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://llm.example.com/v1',
+    },
   ])('rejects %o', raw => {
     expect(envSchema.safeParse(withSecret(raw)).success).toBe(false);
   });
@@ -51,5 +59,28 @@ describe('envSchema', () => {
     expect(envSchema.parse(withSecret({ MONGODB_URI: uri })).MONGODB_URI).toBe(
       uri,
     );
+  });
+
+  it('accepts ollama with no other LLM settings', () => {
+    expect(
+      envSchema.parse(withSecret({ LLM_PROVIDER: 'ollama' })).LLM_PROVIDER,
+    ).toBe('ollama');
+  });
+
+  it('accepts openai-compatible with a base URL and a model', () => {
+    const env = envSchema.parse(
+      withSecret({
+        LLM_PROVIDER: 'openai-compatible',
+        LLM_BASE_URL:
+          'https://generativelanguage.googleapis.com/v1beta/openai/',
+        LLM_MODEL: 'some-model',
+        LLM_API_KEY: 'key',
+      }),
+    );
+
+    expect(env).toMatchObject({
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_MODEL: 'some-model',
+    });
   });
 });
