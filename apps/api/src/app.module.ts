@@ -19,10 +19,13 @@ import { OrganizationsModule } from './features/organizations/organizations.modu
 import { UsersModule } from './features/users/users.module.js';
 import { APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './features/auth/auth.module.js';
-import { tenanScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
+import { tenantScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
 import { CoursesModule } from './features/courses/courses.module.js';
 import { LessonsModule } from './features/lessons/lessons.module.js';
 import { EnrollmentsModule } from './features/enrollments/enrollments.module.js';
+import { Connection } from 'mongoose';
+import { QueryCounter } from './platform/database/query-counter.js';
+import { queryCountMiddleware } from './platform/database/query-count.middleware.js';
 
 configureMongoose();
 
@@ -38,6 +41,9 @@ configureMongoose();
       useFactory: (config: AppConfig) => ({
         uri: config.get('MONGODB_URI'),
         serverSelectionTimeoutMS: 5000,
+        monitorCommands: true,
+        connectionFactory: (connection: Connection) =>
+          QueryCounter.observe(connection),
       }),
     }),
     GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -66,6 +72,6 @@ configureMongoose();
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(tenanScopeMiddleware).forRoutes('*');
+    consumer.apply(tenantScopeMiddleware, queryCountMiddleware).forRoutes('*');
   }
 }

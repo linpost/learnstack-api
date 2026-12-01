@@ -19,7 +19,8 @@ describe('graphql', () => {
       .post('/graphql')
       .send({ query: '{ __typename }' })
       .expect(200);
-    expect(res.body).toEqual({ data: { __typename: 'Query' } });
+    expect(res.body.errors).toBeUndefined();
+    expect(res.body.data).toEqual({ __typename: 'Query' });
   });
 
   it('rejects an unknown field with a typed code', async () => {

@@ -67,11 +67,9 @@ describe('me', () => {
 
   it('returns the signed-in user', async () => {
     const res = await queryMe(`Bearer ${session.accessToken}`).expect(200);
-
-    expect(res.body).toEqual({
-      data: {
-        me: { id: session.user.id, email: 'ada@acme.dev', role: 'ADMIN' },
-      },
+    expect(res.body.errors).toBeUndefined();
+    expect(res.body.data).toEqual({
+      me: { id: session.user.id, email: 'ada@acme.dev', role: 'ADMIN' },
     });
   });
 
