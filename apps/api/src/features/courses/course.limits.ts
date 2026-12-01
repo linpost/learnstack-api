@@ -1,0 +1,1 @@
+export const MAX_LESSONS_PER_COURSE = 200;

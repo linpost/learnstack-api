@@ -21,6 +21,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './features/auth/auth.module.js';
 import { tenanScopeMiddleware } from './platform/tenancy/tenant-scope.middleware.js';
 import { CoursesModule } from './features/courses/courses.module.js';
+import { LessonsModule } from './features/lessons/lessons.module.js';
 
 configureMongoose();
 
@@ -48,6 +49,7 @@ configureMongoose();
     UsersModule,
     AuthModule,
     CoursesModule,
+    LessonsModule,
   ],
   providers: [
     {

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/graphql';
 import { Course } from './course.schema.js';
 import { CoursesService } from './courses.service.js';
-import { UsersRepository } from '~/features//users/users.repository.js';
+import { UsersRepository } from '~/features/users/users.repository.js';
 import { ParseObjectIdPipe } from '~/platform/validation/parse-object-id.pipe.js';
 import { Types } from 'mongoose';
 import type { Actor } from '~/features/auth/actor.js';
@@ -20,6 +20,7 @@ import { CreateCourseInput } from './create-course.input.js';
 import { UpdateCourseInput } from './update-course.input.js';
 import { User, UserRecord } from '~/features/users/user.schema.js';
 import { NotFoundError } from '~/platform/errors/domain-errors.js';
+import { ReorderLessonsInput } from './reorder-lessons.input.js';
 
 @Resolver(() => Course)
 export class CoursesResolver {
@@ -53,6 +54,28 @@ export class CoursesResolver {
     @CurrentUser() actor: Actor,
   ): Promise<Course> {
     return this.courses.update(id, input, actor);
+  }
+
+  @Roles(Role.INSTRUCTOR, Role.ADMIN)
+  @Mutation(() => Course)
+  publishCourse(
+    @Args('id', { type: () => ID }, ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() actor: Actor,
+  ): Promise<Course> {
+    return this.courses.publish(id, actor);
+  }
+
+  @Roles(Role.INSTRUCTOR, Role.ADMIN)
+  @Mutation(() => Course)
+  reorderLessons(
+    @Args('input') input: ReorderLessonsInput,
+    @CurrentUser() actor: Actor,
+  ): Promise<Course> {
+    return this.courses.reorderLessons(
+      new Types.ObjectId(input.courseId),
+      input.lessonIds.map(id => new Types.ObjectId(id)),
+      actor,
+    );
   }
 
   @ResolveField(() => User)

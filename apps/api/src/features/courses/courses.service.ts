@@ -6,6 +6,7 @@ import { Course } from './course.schema.js';
 import { Types } from 'mongoose';
 import { canEditCourse, canViewCourse } from './course-access.js';
 import {
+  BadUserInputError,
   ForbiddenError,
   NotFoundError,
 } from '~/platform/errors/domain-errors.js';
@@ -36,17 +37,50 @@ export class CoursesService {
     input: UpdateCourseInput,
     actor: Actor,
   ): Promise<Course> {
-    const course = await this.findVisible(id, actor);
-    if (!canEditCourse(course, actor)) {
-      throw new ForbiddenError(
-        'Only the course author or an admin can edit this course',
-      );
-    }
+    await this.findEditable(id, actor);
     const updated = await this.courses.update(id, {
       title: input.title,
       description: input.description,
     });
     if (!updated) throw new NotFoundError('Course not found');
     return updated;
+  }
+
+  async publish(id: Types.ObjectId, actor: Actor): Promise<Course> {
+    const course = await this.findEditable(id, actor);
+    if (course.lessonOrder.length === 0) {
+      throw new BadUserInputError('Add at least one lesson before publishing');
+    }
+    return this.orNotFound(await this.courses.publish(id));
+  }
+
+  async reorderLessons(
+    id: Types.ObjectId,
+    lessonIds: Types.ObjectId[],
+    actor: Actor,
+  ): Promise<Course> {
+    await this.findEditable(id, actor);
+    const reordered = await this.courses.reorderLessons(id, lessonIds);
+    if (!reordered) {
+      throw new BadUserInputError(
+        'lessonIds must list every lesson of the course exactly once',
+      );
+    }
+    return reordered;
+  }
+
+  async findEditable(id: Types.ObjectId, actor: Actor): Promise<Course> {
+    const course = await this.findVisible(id, actor);
+    if (!canEditCourse(course, actor)) {
+      throw new ForbiddenError(
+        'Only the course author or an admin can edit this course',
+      );
+    }
+    return course;
+  }
+
+  private orNotFound(course: Course | null): Course {
+    if (!course) throw new NotFoundError('Course not found');
+    return course;
   }
 }

@@ -13,6 +13,7 @@ type Course {
   createdAt: DateTime!
   description: String!
   id: ID!
+  lessons: [Lesson!]!
   status: CourseStatus!
   title: String!
 }
@@ -27,10 +28,28 @@ input CreateCourseInput {
   title: String!
 }
 
+input CreateLessonInput {
+  body: String!
+  courseId: ID!
+  estimatedMinutes: Int!
+  title: String!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type Lesson {
+  body: String!
+  course: Course!
+  createdAt: DateTime!
+  estimatedMinutes: Int!
+  id: ID!
+  title: String!
+  updatedAt: DateTime!
+  version: Int!
+}
 
 input LoginInput {
   email: String!
@@ -40,9 +59,13 @@ input LoginInput {
 
 type Mutation {
   createCourse(input: CreateCourseInput!): Course!
+  createLesson(input: CreateLessonInput!): Lesson!
   login(input: LoginInput!): AuthPayload!
+  publishCourse(id: ID!): Course!
+  reorderLessons(input: ReorderLessonsInput!): Course!
   signUp(input: SignUpInput!): AuthPayload!
   updateCourse(id: ID!, input: UpdateCourseInput!): Course!
+  updateLesson(id: ID!, input: UpdateLessonInput!): Lesson!
 }
 
 type Organization {
@@ -60,7 +83,13 @@ enum Plan {
 
 type Query {
   course(id: ID!): Course
+  lesson(id: ID!): Lesson
   me: User!
+}
+
+input ReorderLessonsInput {
+  courseId: ID!
+  lessonIds: [ID!]!
 }
 
 enum Role {
@@ -79,6 +108,12 @@ input SignUpInput {
 
 input UpdateCourseInput {
   description: String
+  title: String
+}
+
+input UpdateLessonInput {
+  body: String
+  estimatedMinutes: Int
   title: String
 }
 

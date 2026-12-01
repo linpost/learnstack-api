@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Course, CourseChanges, NewCourse } from './course.schema.js';
 import { Model, Types } from 'mongoose';
+import { CourseStatus } from './course-status.js';
 
 @Injectable()
 export class CoursesRepository {
@@ -23,6 +24,52 @@ export class CoursesRepository {
       .findOneAndUpdate(
         { _id: id },
         { $set: changes },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+
+  appendLesson(
+    courseId: Types.ObjectId,
+    lessonId: Types.ObjectId,
+    maxLessons: number,
+  ): Promise<Course | null> {
+    return this.courses
+      .findOneAndUpdate(
+        {
+          _id: courseId,
+          [`lessonOrder.${maxLessons - 1}`]: { $exists: false },
+        },
+        { $push: { lessonOrder: lessonId } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+
+  reorderLessons(
+    courseId: Types.ObjectId,
+    lessonIds: Types.ObjectId[],
+  ): Promise<Course | null> {
+    return this.courses
+      .findOneAndUpdate(
+        {
+          _id: courseId,
+          lessonOrder: { $size: lessonIds.length, $all: lessonIds },
+        },
+        { $set: { lessonOrder: lessonIds } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+
+  publish(courseId: Types.ObjectId): Promise<Course | null> {
+    return this.courses
+      .findOneAndUpdate(
+        { _id: courseId },
+        { $set: { status: CourseStatus.PUBLISHED } },
         { returnDocument: 'after' },
       )
       .lean()
