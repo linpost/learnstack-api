@@ -13,6 +13,8 @@ const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
   NOT_FOUND: HttpStatus.NOT_FOUND,
   BAD_USER_INPUT: HttpStatus.BAD_REQUEST,
   RATE_LIMITED: HttpStatus.TOO_MANY_REQUESTS,
+  LLM_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
+  LLM_INVALID_OUTPUT: HttpStatus.BAD_GATEWAY,
 };
 
 @Catch(DomainError)

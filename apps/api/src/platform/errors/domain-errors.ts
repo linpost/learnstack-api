@@ -5,7 +5,9 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'BAD_USER_INPUT'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'LLM_UNAVAILABLE'
+  | 'LLM_INVALID_OUTPUT';
 
 export abstract class DomainError extends IntrinsicException {
   abstract readonly code: ErrorCode;
@@ -25,4 +27,16 @@ export class ForbiddenError extends DomainError {
 
 export class NotFoundError extends DomainError {
   override readonly code = 'NOT_FOUND';
+}
+
+export class RateLimitedError extends DomainError {
+  override readonly code = 'RATE_LIMITED';
+}
+
+export class LlmUnavailableError extends DomainError {
+  override readonly code = 'LLM_UNAVAILABLE';
+}
+
+export class LlmInvalidOutputError extends DomainError {
+  override readonly code = 'LLM_INVALID_OUTPUT';
 }

@@ -3,7 +3,10 @@ import { DomainErrorFilter } from './domain-error.filter.js';
 import {
   BadUserInputError,
   ForbiddenError,
+  LlmInvalidOutputError,
+  LlmUnavailableError,
   NotFoundError,
+  RateLimitedError,
   UnauthenticatedError,
   type DomainError,
 } from './domain-errors.js';
@@ -30,6 +33,9 @@ describe('DomainErrorFilter', () => {
     [new BadUserInputError('Bad'), 400],
     [new ForbiddenError('No'), 403],
     [new UnauthenticatedError('Who?'), 401],
+    [new RateLimitedError('Slow down'), 429],
+    [new LlmUnavailableError('Model down'), 503],
+    [new LlmInvalidOutputError('Bad output'), 502],
   ])('answers %s over HTTP with status %i', (error, expected) => {
     const { host, status, json } = httpHost();
 
