@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:cov": "vitest run --coverage",
+    "test:cov": "vitest run --coverage --reporter=default --reporter=blob && vitest run --config ./vitest.config.e2e.ts --coverage --reporter=default --reporter=blob && vitest run --config ./vitest.config.coverage.ts --merge-reports --coverage",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "check:esm": "node --input-type=module -e \"await import('./dist/app.module.js')\""
   },

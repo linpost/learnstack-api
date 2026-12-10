@@ -39,8 +39,17 @@ jobs:
           path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('apps/api/test/support/mongo.global-setup.ts') }}
 
-      - run: pnpm test
-      - run: pnpm test:e2e
+      - run: pnpm test:cov
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage
+          path: |
+            apps/api/coverage/
+            !apps/api/coverage/partial/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: schema.graphql is committed and up to date
         run: git diff --exit-code apps/api/schema.graphql
