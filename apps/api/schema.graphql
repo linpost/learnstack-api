@@ -83,6 +83,7 @@ type Lesson {
   estimatedMinutes: Int!
   id: ID!
   myProgress: LessonProgress
+  quiz: Quiz
   title: String!
   updatedAt: DateTime!
   version: Int!
@@ -103,6 +104,7 @@ type Mutation {
   createCourse(input: CreateCourseInput!): Course!
   createLesson(input: CreateLessonInput!): Lesson!
   enroll(courseId: ID!): Enrollment!
+  generateQuiz(lessonId: ID!): Quiz!
   login(input: LoginInput!): AuthPayload!
   publishCourse(id: ID!): Course!
   reorderLessons(input: ReorderLessonsInput!): Course!
@@ -135,6 +137,22 @@ type Query {
   lesson(id: ID!): Lesson
   me: User!
   myEnrollments(after: String, first: Int): EnrollmentConnection!
+}
+
+type Quiz {
+  generatedAt: DateTime!
+  id: ID!
+  lessonVersion: Int!
+  model: String!
+  promptVersion: String!
+  questions: [QuizQuestion!]!
+}
+
+type QuizQuestion {
+  answerIndex: Int!
+  explanation: String!
+  options: [String!]!
+  prompt: String!
 }
 
 input ReorderLessonsInput {

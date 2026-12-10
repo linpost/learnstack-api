@@ -29,6 +29,7 @@ import { queryCountMiddleware } from './platform/database/query-count.middleware
 import { QueryComplexityPlugin } from './platform/graphql/query-complexity.plugin.js';
 import { DomainErrorFilter } from './platform/errors/domain-error.filter.js';
 import { TutorModule } from './features/tutor/tutor.module.js';
+import { QuizzesModule } from './features/quizzes/quizzes.module.js';
 
 configureMongoose();
 
@@ -62,6 +63,7 @@ configureMongoose();
     LessonsModule,
     EnrollmentsModule,
     TutorModule,
+    QuizzesModule,
   ],
   providers: [
     {

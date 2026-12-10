@@ -30,6 +30,13 @@ export class LessonsService {
     return lesson;
   }
 
+  async findEditable(id: Types.ObjectId, actor: Actor): Promise<Lesson> {
+    const lesson = await this.lessons.findById(id);
+    if (!lesson) throw new NotFoundError('Lesson not found');
+    await this.courses.findEditable(lesson.courseId, actor);
+    return lesson;
+  }
+
   async searchInCourse(
     courseId: Types.ObjectId,
     text: string,
@@ -75,9 +82,7 @@ export class LessonsService {
     input: UpdateLessonInput,
     actor: Actor,
   ): Promise<Lesson> {
-    const lesson = await this.lessons.findById(id);
-    if (!lesson) throw new NotFoundError('Lesson not found');
-    await this.courses.findEditable(lesson.courseId, actor);
+    await this.findEditable(id, actor);
     const updated = await this.lessons.update(id, {
       title: input.title,
       body: input.body,

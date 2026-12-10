@@ -39,6 +39,7 @@ const CATALOG = `
           lessons {
             title
             myProgress { completed }
+            quiz { id }
           }
         }
       }
@@ -48,7 +49,7 @@ const CATALOG = `
 
 const COURSES = 5;
 const LESSONS_PER_COURSE = 3;
-const CATALOG_QUERIES = 4;
+const CATALOG_QUERIES = 5;
 
 interface CatalogBody {
   data: {
